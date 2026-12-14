@@ -18,7 +18,7 @@ async function run() {
   assert.ok(password, "Set TRILIUM_PASSWORD for a disposable Trilium instance.");
   const folder = await mkdtemp(join(tmpdir(), "trilium-clipper-"));
   const fixture = createServer((req, res) => {
-    if (req.url === "/photo.png") {
+    if (["/photo.png", "/responsive.png", "/lazy-large"].includes(req.url)) {
       res.setHeader("Content-Type", "image/png");
       res.end(png);
     } else {
@@ -27,6 +27,8 @@ async function run() {
         <article><h1>Garden article</h1><p id="selected">Selected garden text, <em>with formatting</em>.</p>
         <p>${paragraph}</p><p>${paragraph}</p>
         <p><img src="/photo.png" alt="Garden photo"><img src="/missing.png" alt="Missing photo"></p>
+        <p><img srcset="/responsive.png 1x" alt="Responsive photo">
+        <img data-lazy-srcset="/lazy-small 320w, /lazy-large 960w" alt="Lazy photo"></p>
         <p><a id="link" href="/related">Related guide</a></p></article>`);
     }
   });
@@ -101,8 +103,10 @@ async function run() {
       return { note, content: await (await api(`/notes/${noteId}/content`)).text() };
     }
 
-    async function verifyImage(note, content, expected) {
-      const [attachment] = await json(`/notes/${note.noteId}/attachments`);
+    async function verifyImage(note, content, expected, title) {
+      const attachments = await json(`/notes/${note.noteId}/attachments`);
+      const attachment = title ? attachments.find(item => item.title === title) : attachments[0];
+      assert.ok(attachment, `Missing image attachment ${title ?? ""}`);
       assert.equal(attachment.mime, "image/png");
       assert.match(content, new RegExp(`api/attachments/${attachment.attachmentId}/image/`));
       const bytes = Buffer.from(await (await api(`/attachments/${attachment.attachmentId}/content`)).arrayBuffer());
@@ -136,7 +140,9 @@ async function run() {
     assert.match(article.content, /personal knowledge base/);
     assert.doesNotMatch(article.content, /Navigation/);
     assert.ok(article.content.includes(`${url}/missing.png`));
-    await verifyImage(article.note, article.content, png);
+    await verifyImage(article.note, article.content, png, "photo.png");
+    await verifyImage(article.note, article.content, png, "responsive.png");
+    await verifyImage(article.note, article.content, png, "lazy-large");
     console.log("Article → today's day note; readable HTML, binary image and remote fallback");
     if (process.env.CLIPPER_SCREENSHOTS) {
       await page.locator("main").screenshot({ path: join(process.env.CLIPPER_SCREENSHOTS, "trilium-clipper-popup.png") });

@@ -18,6 +18,34 @@ async function triliumExtract(kind, imageUrl) {
   };
 
   const output = document.implementation.createHTMLDocument("");
+  function bestSrcset(value) {
+    let best;
+    let largest = 0;
+    for (const [, candidate, size] of (value ?? "").matchAll(/(?:^|,)\s*([^,\s]\S*)(?:\s+(\d*\.?\d+)[wx])?\s*(?=,|$)/g)) {
+      const url = safeUrl(candidate, true);
+      if (url && Number(size ?? 1) > largest) {
+        best = url;
+        largest = Number(size ?? 1);
+      }
+    }
+    return best;
+  }
+
+  function imageSource(node) {
+    const src = safeUrl(node.getAttribute("src"), true);
+    const current = safeUrl(node.currentSrc, true);
+    if (current && current !== src) return current;
+    for (const attr of ["data-srcset", "data-lazy-srcset", "srcset"]) {
+      const candidate = bestSrcset(node.getAttribute(attr));
+      if (candidate) return candidate;
+    }
+    for (const attr of ["data-src", "data-lazy-src", "data-original"]) {
+      const candidate = safeUrl(node.getAttribute(attr), true);
+      if (candidate) return candidate;
+    }
+    return current ?? src;
+  }
+
   function addImage(parent, src, alt) {
     const url = safeUrl(src, true);
     if (!url) return false;
@@ -38,7 +66,7 @@ async function triliumExtract(kind, imageUrl) {
     const tag = node.localName;
     if (discard.has(tag)) return;
     if (tag === "img") {
-      addImage(parent, node.currentSrc || node.getAttribute("src"), node.getAttribute("alt"));
+      addImage(parent, imageSource(node), node.getAttribute("alt"));
       return;
     }
     if (allowed.has(tag)) {
@@ -58,7 +86,17 @@ async function triliumExtract(kind, imageUrl) {
   }
 
   if (kind === "article") {
-    const article = new Readability(document.cloneNode(true), { serializer: element => element }).parse();
+    const clone = document.cloneNode(true);
+    const originals = document.querySelectorAll("img");
+    clone.querySelectorAll("img").forEach((node, index) => {
+      const src = imageSource(originals[index]);
+      if (!src) return;
+      node.setAttribute("src", src);
+      for (const attr of ["srcset", "data-srcset", "data-lazy-srcset", "data-src", "data-lazy-src", "data-original"]) {
+        node.removeAttribute(attr);
+      }
+    });
+    const article = new Readability(clone, { serializer: element => element }).parse();
     if (!article?.content) throw new Error("No readable article was found. Try Clip selection or Save bookmark.");
     for (const child of article.content.childNodes) clean(child, output.body);
   } else if (kind === "selection") {
