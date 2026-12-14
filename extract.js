@@ -32,10 +32,7 @@ async function triliumExtract(kind, imageUrl) {
   }
 
   function imageSource(node) {
-    const src = safeUrl(node.getAttribute("src"), true);
-    const current = safeUrl(node.currentSrc, true);
-    if (current && current !== src) return current;
-    for (const attr of ["data-srcset", "data-lazy-srcset", "srcset"]) {
+    for (const attr of ["data-srcset", "data-lazy-srcset"]) {
       const candidate = bestSrcset(node.getAttribute(attr));
       if (candidate) return candidate;
     }
@@ -43,7 +40,10 @@ async function triliumExtract(kind, imageUrl) {
       const candidate = safeUrl(node.getAttribute(attr), true);
       if (candidate) return candidate;
     }
-    return current ?? src;
+    const src = safeUrl(node.getAttribute("src"), true);
+    const current = safeUrl(node.currentSrc, true);
+    if (current && current !== src) return current;
+    return bestSrcset(node.getAttribute("srcset")) ?? current ?? src;
   }
 
   function addImage(parent, src, alt) {
@@ -92,9 +92,7 @@ async function triliumExtract(kind, imageUrl) {
       const src = imageSource(originals[index]);
       if (!src) return;
       node.setAttribute("src", src);
-      for (const attr of ["srcset", "data-srcset", "data-lazy-srcset", "data-src", "data-lazy-src", "data-original"]) {
-        node.removeAttribute(attr);
-      }
+      node.removeAttribute("srcset");
     });
     const article = new Readability(clone, { serializer: element => element }).parse();
     if (!article?.content) throw new Error("No readable article was found. Try Clip selection or Save bookmark.");

@@ -18,7 +18,7 @@ async function run() {
   assert.ok(password, "Set TRILIUM_PASSWORD for a disposable Trilium instance.");
   const folder = await mkdtemp(join(tmpdir(), "trilium-clipper-"));
   const fixture = createServer((req, res) => {
-    if (["/photo.png", "/responsive.png", "/lazy-large"].includes(req.url)) {
+    if (["/photo.png", "/responsive.png", "/lazy-large", "/lazy-original", "/placeholder.png"].includes(req.url)) {
       res.setHeader("Content-Type", "image/png");
       res.end(png);
     } else {
@@ -28,7 +28,8 @@ async function run() {
         <p>${paragraph}</p><p>${paragraph}</p>
         <p><img src="/photo.png" alt="Garden photo"><img src="/missing.png" alt="Missing photo"></p>
         <p><img srcset="/responsive.png 1x" alt="Responsive photo">
-        <img data-lazy-srcset="/lazy-small 320w, /lazy-large 960w" alt="Lazy photo"></p>
+        <img id="responsive-lazy" srcset="/placeholder.png 1x" data-lazy-srcset="/lazy-small 320w, /lazy-large 960w" alt="Lazy photo">
+        <img src="data:image/png;base64,${png.toString("base64")}" data-src="/lazy-original" alt="Lazy original"></p>
         <p><a id="link" href="/related">Related guide</a></p></article>
         <textarea id="textarea">Unselected &lt;em&gt;textarea &amp; text&lt;/em&gt; unselected</textarea>
         <input id="input" value="Unselected &lt;em&gt;input &amp; text&lt;/em&gt; unselected">`);
@@ -86,6 +87,7 @@ async function run() {
     created.push(parent.noteId);
     const source = await browser.newPage();
     await source.goto(url);
+    await source.waitForFunction(() => document.querySelector("#responsive-lazy").currentSrc.endsWith("/placeholder.png"));
     async function popup() {
       await source.bringToFront();
       const event = browser.waitForEvent("page", { timeout: 8000 });
@@ -145,6 +147,9 @@ async function run() {
     await verifyImage(article.note, article.content, png, "photo.png");
     await verifyImage(article.note, article.content, png, "responsive.png");
     await verifyImage(article.note, article.content, png, "lazy-large");
+    await verifyImage(article.note, article.content, png, "lazy-original");
+    assert.doesNotMatch(article.content, /placeholder\.png|\/image\/Image\.png/);
+    console.log("Lazy images → real attachments instead of data and responsive placeholders");
     console.log("Article → today's day note; readable HTML, binary image and remote fallback");
     if (process.env.CLIPPER_SCREENSHOTS) {
       await page.locator("main").screenshot({ path: join(process.env.CLIPPER_SCREENSHOTS, "trilium-clipper-popup.png") });
