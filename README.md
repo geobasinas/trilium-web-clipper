@@ -54,4 +54,4 @@ NODE_PATH=../clipper-test-tools/node_modules CLIPPER_APPROVE_PERMISSION=1 \
 
 Use `CHROME_PATH` to point the test to an existing Chrome for Testing binary, or set `CLIPPER_SCREENSHOTS` to an existing output directory to capture the popup and settings.
 
-The project is MIT-licensed; see [LICENSE](LICENSE).
+The extension code is MIT-licensed; see [LICENSE](LICENSE). The icon and its PNGs are based on the [official Trilium Notes monochrome mark](https://github.com/TriliumNext/Trilium/blob/bef6e2437aa28817b68b6ee85b9c257539a1fb0a/apps/server/src/assets/images/icon-black.svg), recolored in gray and distributed under the [GNU AGPL v3](icons/TRILIUM-LICENSE). The editable icon source is [`icons/icon.svg`](icons/icon.svg). This extension is an independent project and is not affiliated with TriliumNext.

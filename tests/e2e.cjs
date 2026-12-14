@@ -54,6 +54,7 @@ async function run() {
     browser = await chromium.launchPersistentContext(folder, {
       ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chromium" }),
       headless: !pauseForPermission,
+      deviceScaleFactor: process.env.CLIPPER_SCREENSHOTS ? 2 : 1,
       ignoreDefaultArgs: ["--disable-extensions"],
       args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]
     });
@@ -61,6 +62,14 @@ async function run() {
     const base = new URL("/", worker.url()).href.replace(/\/$/, "");
     const settings = browser.pages()[0];
     await settings.goto(`${base}/options.html`);
+    const background = () => settings.locator("html").evaluate(element => getComputedStyle(element).backgroundColor);
+    await settings.emulateMedia({ colorScheme: "dark" });
+    assert.equal(await background(), "rgb(25, 25, 25)");
+    await settings.emulateMedia({ colorScheme: "light" });
+    assert.equal(await background(), "rgb(249, 249, 249)");
+    assert.equal(await settings.locator(".card").evaluate(element => getComputedStyle(element).borderRadius), "3px");
+    assert.ok(await settings.locator(".brand img").evaluate(element => element.naturalWidth > 0 && element.src.endsWith(".svg")));
+    console.log("Settings → Radix gray light/dark, sharp corners, and vector icon");
     await settings.locator("#server").fill(server);
     await settings.locator("#auth").selectOption("password");
     await settings.locator("#password").fill(password);
@@ -129,6 +138,8 @@ async function run() {
     }
 
     let page = await popup();
+    assert.equal(await page.locator(".source").evaluate(element => getComputedStyle(element).borderRadius), "3px");
+    assert.ok(await page.locator(".brand img").evaluate(element => element.naturalWidth > 0 && element.src.endsWith(".svg")));
     await source.evaluate(() => {
       history.pushState({}, "", "/garden");
       document.title = "Live garden route";

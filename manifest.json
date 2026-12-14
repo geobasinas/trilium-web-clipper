@@ -6,13 +6,26 @@
   "action": {
     "default_title": "Trilium Web Clipper",
     "default_popup": "popup.html",
-    "default_icon": { "16": "icons/clipper-16.png", "32": "icons/clipper-32.png" }
+    "default_icon": {
+      "16": "icons/clipper-16.png",
+      "19": "icons/clipper-19.png",
+      "32": "icons/clipper-32.png",
+      "38": "icons/clipper-38.png",
+      "48": "icons/clipper-48.png",
+      "64": "icons/clipper-64.png"
+    }
   },
   "icons": {
     "16": "icons/clipper-16.png",
+    "19": "icons/clipper-19.png",
     "32": "icons/clipper-32.png",
+    "38": "icons/clipper-38.png",
     "48": "icons/clipper-48.png",
-    "128": "icons/clipper-128.png"
+    "64": "icons/clipper-64.png",
+    "96": "icons/clipper-96.png",
+    "128": "icons/clipper-128.png",
+    "256": "icons/clipper-256.png",
+    "512": "icons/clipper-512.png"
   },
   "background": {
     "service_worker": "background.js",
