@@ -15,13 +15,17 @@ function updateMode() {
   $("token-fields").hidden = passwordMode;
   $("password-fields").hidden = !passwordMode;
   $("test").hidden = passwordMode;
-  $("save").textContent = passwordMode ? "Log in and connect" : "Save connection";
+  $("save").textContent = passwordMode ? "Log in" : "Save";
+}
+
+function updateServer() {
+  const value = $("server").value.trim();
+  $("insecure").hidden = !/^http:\/\//i.test(value);
+  $("token").placeholder = value.replace(/\/+$/, "") === saved?.server ? "Saved token" : "";
 }
 
 $("auth").addEventListener("change", updateMode);
-$("server").addEventListener("input", () => {
-  $("insecure").hidden = !/^http:\/\//i.test($("server").value.trim());
-});
+$("server").addEventListener("input", updateServer);
 
 async function connect(save) {
   if (!$("connection").reportValidity()) return;
@@ -51,12 +55,12 @@ async function connect(save) {
       saved = connection;
       $("server").value = server;
       $("token").value = $("password").value = $("totp").value = "";
-      $("token").placeholder = "Token already saved for this server";
+      updateServer();
       $("auth").value = "token";
       updateMode();
     }
-    setStatus(save ? `Connected to Trilium ${info.appVersion}. Ready to clip.` :
-      `Connection works · Trilium ${info.appVersion}. Save to use this connection.`, "success");
+    setStatus(save ? `Connected to Trilium ${info.appVersion}.` :
+      `Connection works · Trilium ${info.appVersion}.`, "success");
   } catch (error) {
     setStatus(error.message, "error");
   } finally {
@@ -74,6 +78,5 @@ ext.storage.local.get("connection").then(({ connection }) => {
   if (!connection) return;
   saved = connection;
   $("server").value = connection.server;
-  $("token").placeholder = "Token already saved for this server";
-  $("server").dispatchEvent(new Event("input"));
+  updateServer();
 });

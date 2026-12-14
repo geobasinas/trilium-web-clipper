@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Connection settings · Trilium Web Clipper</title>
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="etapi.js" defer></script>
   <script src="options.js" defer></script>
@@ -11,41 +13,47 @@
 <body class="options">
   <main>
     <header class="brand">
-      <img src="icons/icon.svg" width="44" height="44" alt="">
-      <div><p class="eyebrow">Trilium Web Clipper</p><h1>Connection settings</h1></div>
+      <img src="icons/icon.svg" width="32" height="32" alt="">
+      <h1>Connection settings</h1>
+      <select id="theme" aria-label="Color theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
     </header>
-    <section class="card">
-      <h2>Connect your server</h2>
-      <p class="muted">Clips go straight to your own Trilium Notes instance.</p>
-      <form id="connection">
+    <form id="connection" class="stack">
+      <div class="field">
         <label for="server">Server URL</label>
-        <input id="server" type="url" placeholder="https://notes.example.com" required>
-        <p id="insecure" class="hint" hidden>HTTP sends credentials unencrypted. Use HTTPS unless testing locally.</p>
+        <input id="server" type="url" aria-describedby="insecure" required>
+        <p id="insecure" hidden>HTTP sends credentials unencrypted. Use HTTPS unless testing locally.</p>
+      </div>
+      <div class="field">
         <label for="auth">Authentication</label>
         <select id="auth">
-          <option value="token">Use an ETAPI token</option>
+          <option value="token">ETAPI token</option>
           <option value="password">Log in with password</option>
         </select>
-        <div id="token-fields">
+      </div>
+      <div id="token-fields" class="field">
           <label for="token">ETAPI token</label>
           <input id="token" type="password" autocomplete="off" spellcheck="false">
-          <p class="hint" id="token-help">Create a token in Trilium under Options → ETAPI and paste it here.</p>
-        </div>
-        <div id="password-fields" hidden>
+      </div>
+      <div id="password-fields" class="stack" hidden>
+        <div class="field">
           <label for="password">Trilium password</label>
           <input id="password" type="password" autocomplete="current-password">
-          <label for="totp">Two-factor or recovery code <span class="muted">(if enabled)</span></label>
+        </div>
+        <div class="field">
+          <label for="totp">Two-factor or recovery code</label>
           <input id="totp" type="password" autocomplete="one-time-code">
-          <p class="hint">Your password is exchanged for an ETAPI token and is not saved.</p>
         </div>
-        <div class="controls">
-          <button type="submit" class="primary" id="save">Save connection</button>
-          <button type="button" id="test">Test connection</button>
-        </div>
-        <p role="status" class="notice" id="status" hidden></p>
-      </form>
-    </section>
-    <p class="footnote">Your token stays in this browser profile. The clipper asks for access to the server you enter.</p>
+      </div>
+      <div class="controls">
+        <button type="submit" class="primary" id="save">Save</button>
+        <button type="button" id="test">Test connection</button>
+      </div>
+      <p role="status" class="notice" id="status" hidden></p>
+    </form>
   </main>
 </body>
 </html>

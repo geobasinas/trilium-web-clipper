@@ -14,20 +14,22 @@ Pin **Trilium Web Clipper** to your toolbar for easy access.
 
 ## Connect to Trilium
 
-1. Open the clipper and choose **Open settings**. Enter the same base URL you use to open Trilium, including any reverse-proxy path. Use HTTPS for non-local servers.
-2. In Trilium, go to **Options → ETAPI** and create an ETAPI token. Copy it into the clipper, choose **Test connection**, and then **Save connection**. Alternatively, select **Log in with password** to create a token directly. Enter your two-factor or recovery code if your server requires one.
+1. Open the clipper and choose **Connect to Trilium**. Enter the same base URL you use to open Trilium, including any reverse-proxy path. Use HTTPS for non-local servers.
+2. In Trilium, go to **Options → ETAPI** and create an ETAPI token. Copy it into the clipper, choose **Test connection**, and then **Save**. Alternatively, select **Log in with password** to create a token directly. Enter your two-factor or recovery code if your server requires one.
 3. Allow access to the server when your browser prompts you. The clipper stores the ETAPI token in local extension storage, not your password. Revoke the token in Trilium when you no longer need it.
 
 ## Clip something
+
+Choose **System**, **Light**, or **Dark** from the theme menu in the popup or settings. The choice applies to both.
 
 Open a web page, then click the toolbar icon (or press **Alt+Shift+Y**, if available). Edit the title, choose **Today's day note** or search for a parent note, and select a clip type:
 
 | Action | Saves |
 | --- | --- |
-| **Clip article** | The main article with simplified HTML and supported images. |
-| **Clip selection** | The text you selected on the page, with basic formatting. |
-| **Save bookmark** | The title, link, and an optional note you can add under **Tags and bookmark note**. |
-| **Screenshot visible tab** | The visible portion of the tab as an embedded PNG attachment. |
+| **Article** | The main article with simplified HTML and supported images. |
+| **Selection** | The text you selected on the page, with basic formatting. |
+| **Bookmark** | The title, link, and an optional note you can add under **Tags and bookmark note**. |
+| **Screenshot** | The visible portion of the tab as an embedded PNG attachment. |
 
 The clipper remembers the last destination you saved to and shows an **Open note in Trilium** link after saving. Every note receives `#clipType` and `#pageUrl` labels. Add more as comma-separated tags; hyphens become underscores to match Trilium label names. Right-click a page, selection, link, or image for a quick clip to the same destination; open the toolbar popup to see the result.
 

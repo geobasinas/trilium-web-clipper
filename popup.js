@@ -27,7 +27,7 @@ async function send(operation, fields) {
 
 function selectParent(note) {
   parent = note;
-  $("chosen").textContent = parent ? `Selected: ${parent.title}` : "No parent note selected.";
+  $("parent-option").textContent = parent?.title || "Parent note";
 }
 
 function updateDestination() {
@@ -45,7 +45,7 @@ async function search() {
     $("results").replaceChildren(new Option("Choose a result…", ""));
     for (const note of notes) $("results").append(new Option(note.title, note.noteId));
     $("results").hidden = !notes.length;
-    $("search-status").textContent = notes.length ? `${notes.length} found` : "No matching notes.";
+    $("search-status").textContent = notes.length ? "" : "No matching notes.";
   } catch (error) {
     $("search-status").textContent = error.message;
   } finally {
@@ -100,7 +100,8 @@ async function initialize() {
     await ext.action.setBadgeText({ text: "" });
   }
   if (!connection?.server) {
-    $("setup").hidden = false;
+    $("settings").hidden = true;
+    $("connect").hidden = false;
     return;
   }
   [tab] = await ext.tabs.query({ active: true, currentWindow: true });
@@ -109,7 +110,6 @@ async function initialize() {
     if (!contextOutcome) report("Open a web page to start clipping.", "pending");
     return;
   }
-  $("source").textContent = url.host;
   $("title").value = tab.title || url.hostname;
   $("destination").value = destination?.mode ?? "today";
   selectParent(destination?.mode === "parent" ? destination : null);

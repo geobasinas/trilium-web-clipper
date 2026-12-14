@@ -14,6 +14,44 @@ const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR
 const paragraph = "Trilium saves useful web research in a personal knowledge base. This fixture contains enough article text for Readability to distinguish its useful content from navigation and other unrelated elements. It also includes an image that can be preserved in the note.";
 const pauseForPermission = process.env.CLIPPER_APPROVE_PERMISSION === "1";
 
+function surface(page) {
+  return page.locator("html").evaluate(element => {
+    const { backgroundColor, colorScheme } = getComputedStyle(element);
+    return [backgroundColor, colorScheme];
+  });
+}
+
+function checkButtons(page) {
+  return page.locator("button:visible").evaluateAll(buttons => buttons.map(button => {
+    const { height, whiteSpace, paddingInline } = getComputedStyle(button);
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    const text = range.getBoundingClientRect();
+    const bounds = button.getBoundingClientRect();
+    return [height, whiteSpace, paddingInline, text.left >= bounds.left && text.right <= bounds.right];
+  })).then(values => {
+    assert.ok(values.length);
+    for (const value of values) assert.deepEqual(value, ["36px", "nowrap", "12px", true]);
+  });
+}
+
+async function checkTheme(page, value, bg) {
+  const result = await page.locator("#theme").evaluate((control, theme) => {
+    control.value = theme;
+    control.dispatchEvent(new Event("change"));
+    const root = document.documentElement;
+    return [root.dataset.theme, getComputedStyle(root).backgroundColor];
+  }, value);
+  assert.deepEqual(result, [value, bg]);
+}
+
+async function capture(locator, surface, dark = false) {
+  if (process.env.CLIPPER_SCREENSHOTS) {
+    await locator.screenshot({ path: join(process.env.CLIPPER_SCREENSHOTS,
+      `trilium-clipper-${surface}${dark ? "-dark" : ""}.png`) });
+  }
+}
+
 async function run() {
   assert.ok(password, "Set TRILIUM_PASSWORD for a disposable Trilium instance.");
   const folder = await mkdtemp(join(tmpdir(), "trilium-clipper-"));
@@ -62,15 +100,20 @@ async function run() {
     const base = new URL("/", worker.url()).href.replace(/\/$/, "");
     const settings = browser.pages()[0];
     await settings.goto(`${base}/options.html`);
-    const background = () => settings.locator("html").evaluate(element => getComputedStyle(element).backgroundColor);
+    const darkBg = "rgb(25, 25, 25)";
+    const lightBg = "rgb(249, 249, 249)";
     await settings.emulateMedia({ colorScheme: "dark" });
-    assert.equal(await background(), "rgb(25, 25, 25)");
+    assert.deepEqual(await surface(settings), [darkBg, "light dark"]);
+    await checkTheme(settings, "light", lightBg);
+    await checkTheme(settings, "system", darkBg);
     await settings.emulateMedia({ colorScheme: "light" });
-    assert.equal(await background(), "rgb(249, 249, 249)");
-    assert.equal(await settings.locator(".card").evaluate(element => getComputedStyle(element).borderRadius), "3px");
+    assert.deepEqual(await surface(settings), [lightBg, "light dark"]);
+    assert.equal(await settings.locator("#server").evaluate(element => getComputedStyle(element).borderRadius), "3px");
     assert.ok(await settings.locator(".brand img").evaluate(element => element.naturalWidth > 0 && element.src.endsWith(".svg")));
+    await checkButtons(settings);
     console.log("Settings → Radix gray light/dark, sharp corners, and vector icon");
     await settings.locator("#server").fill(server);
+    if (server.startsWith("http://")) assert.ok(await settings.locator("#insecure").isVisible());
     await settings.locator("#auth").selectOption("password");
     await settings.locator("#password").fill(password);
     await settings.locator("#save").click();
@@ -88,9 +131,15 @@ async function run() {
     await settings.locator("#save").click();
     await settings.locator("#status[data-state=success]").waitFor();
     console.log("Token save and Test connection");
-    if (process.env.CLIPPER_SCREENSHOTS) {
-      await settings.screenshot({ path: join(process.env.CLIPPER_SCREENSHOTS, "trilium-clipper-options.png") });
-    }
+    await checkTheme(settings, "light", lightBg);
+    await capture(settings, "options");
+    await checkTheme(settings, "dark", darkBg);
+    await settings.waitForFunction(async () => (await chrome.storage.local.get("theme")).theme === "dark");
+    await settings.reload();
+    assert.equal(await settings.locator("#theme").inputValue(), "dark");
+    assert.deepEqual(await surface(settings), [darkBg, "dark"]);
+    await settings.waitForFunction(() => !!document.getElementById("server").value);
+    await capture(settings, "options", true);
 
     const { note: parent } = await json("/create-note", "POST", {
       parentNoteId: "root", title: `Clips QA ${Date.now()}`, type: "text", content: ""
@@ -138,8 +187,25 @@ async function run() {
     }
 
     let page = await popup();
-    assert.equal(await page.locator(".source").evaluate(element => getComputedStyle(element).borderRadius), "3px");
+    await page.emulateMedia({ colorScheme: "light" });
+    assert.equal(await page.locator("#theme").inputValue(), "dark");
+    assert.deepEqual(await surface(page), [darkBg, "dark"]);
+    assert.equal(await page.locator("#title").evaluate(element => getComputedStyle(element).borderRadius), "3px");
     assert.ok(await page.locator(".brand img").evaluate(element => element.naturalWidth > 0 && element.src.endsWith(".svg")));
+    assert.ok(await page.locator(".brand").evaluate(header => header.scrollWidth === header.clientWidth));
+    await checkButtons(page);
+    const actions = await page.locator(".actions button").evaluateAll(buttons => buttons.map(button => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return { x, y, width, height, label: button.textContent };
+    }));
+    assert.deepEqual(actions.map(({ label }) => label), ["Article", "Selection", "Bookmark", "Screenshot"]);
+    for (const [index, action] of actions.entries()) {
+      assert.equal(action.x, actions[index % 2].x);
+      assert.equal(action.y, actions[index < 2 ? 0 : 2].y);
+      assert.equal(action.width, actions[0].width);
+    }
+    assert.ok(actions[1].x > actions[0].x && actions[2].y > actions[0].y);
+    console.log("Popup and settings → uniform non-wrapping buttons and equal clip grid cells");
     await source.evaluate(() => {
       history.pushState({}, "", "/garden");
       document.title = "Live garden route";
@@ -164,15 +230,24 @@ async function run() {
     assert.doesNotMatch(article.content, /placeholder\.png|\/image\/Image\.png/);
     console.log("Lazy images → real attachments instead of data and responsive placeholders");
     console.log("Article → today's day note; readable HTML, binary image and remote fallback");
-    if (process.env.CLIPPER_SCREENSHOTS) {
-      await page.locator("main").screenshot({ path: join(process.env.CLIPPER_SCREENSHOTS, "trilium-clipper-popup.png") });
-    }
+    await capture(page.locator("main"), "popup", true);
+    await checkTheme(page, "light", lightBg);
+    await settings.waitForFunction(() => document.getElementById("theme").value === "light");
+    assert.deepEqual(await surface(settings), [lightBg, "light"]);
+    await capture(page.locator("main"), "popup");
+    await checkTheme(settings, "dark", darkBg);
+    await page.waitForFunction(() => document.getElementById("theme").value === "dark");
+    assert.deepEqual(await surface(page), [darkBg, "dark"]);
+    await checkTheme(page, "system", lightBg);
+    await settings.waitForFunction(() => document.getElementById("theme").value === "system");
+    console.log("Theme → immediate changes, persistence on reopening, and live sync in both directions");
     await source.evaluate(() => {
       history.replaceState({}, "", "/");
       document.title = "Garden article";
     });
 
     await page.locator("#destination").selectOption("parent");
+    await checkButtons(page);
     await page.locator("#query").fill(parent.title);
     await page.locator("#search").click();
     await page.locator("#results").selectOption(parent.noteId);
@@ -195,7 +270,7 @@ async function run() {
       selection.addRange(range);
     });
     page = await popup();
-    assert.match(await page.locator("#chosen").textContent(), /Clips QA/);
+    assert.match(await page.locator("#parent-option").textContent(), /Clips QA/);
     const selection = await save(page, "selection");
     assert.match(selection.content, /Selected garden text, <em>with formatting<\/em>/);
     assert.ok(selection.note.parentNoteIds.includes(parent.noteId));

@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Trilium Web Clipper</title>
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="etapi.js" defer></script>
   <script src="popup.js" defer></script>
@@ -11,48 +13,57 @@
 <body class="popup">
   <main>
     <header class="brand">
-      <img src="icons/icon.svg" width="37" height="37" alt="">
-      <div><p class="eyebrow">Trilium Notes</p><h1>Web Clipper</h1></div>
+      <img src="icons/icon.svg" width="32" height="32" alt="">
+      <h1>Web Clipper</h1>
+      <select id="theme" aria-label="Color theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
       <button id="settings" class="quiet" type="button">Settings</button>
     </header>
-    <section id="setup" class="card" hidden>
-      <h2>Connect to Trilium</h2>
-      <p class="muted">Add your server and an ETAPI token to start clipping.</p>
-      <button id="connect" class="primary" type="button">Open settings</button>
-    </section>
+    <button id="connect" class="primary" type="button" hidden>Connect to Trilium</button>
     <div id="editor" hidden>
-      <p class="source" id="source"></p>
       <fieldset id="fields">
         <legend class="sr-only">Clip details</legend>
-        <label for="title">Title</label>
-        <input id="title" placeholder="Note title">
-        <label for="destination">Save to</label>
-        <select id="destination">
-          <option value="today">Today's day note</option>
-          <option value="parent">Choose a parent note…</option>
-        </select>
-        <div id="parent" hidden>
-          <p id="chosen" class="hint"></p>
+        <div class="field">
+          <label for="title">Title</label>
+          <input id="title">
+        </div>
+        <div class="field">
+          <label for="destination">Save to</label>
+          <select id="destination">
+            <option value="today">Today's day note</option>
+            <option id="parent-option" value="parent">Parent note</option>
+          </select>
+        </div>
+        <div id="parent" class="field" hidden>
           <label for="query">Find a parent note</label>
           <div class="search">
-            <input type="search" id="query" placeholder="Search note titles">
+            <input type="search" id="query">
             <button id="search" type="button">Search</button>
           </div>
           <select id="results" aria-label="Search results" hidden></select>
-          <p id="search-status" class="hint" role="status"></p>
+          <p id="search-status" role="status"></p>
         </div>
         <details>
           <summary>Tags and bookmark note</summary>
-          <label for="tags">Tags <span class="muted">(comma-separated)</span></label>
-          <input id="tags" placeholder="research, to-read">
-          <label for="annotation">Bookmark note <span class="muted">(optional)</span></label>
-          <textarea id="annotation" maxlength="3000" rows="2" placeholder="Why you're saving this link"></textarea>
+          <div class="stack">
+            <div class="field">
+              <label for="tags">Tags</label>
+              <input id="tags">
+            </div>
+            <div class="field">
+              <label for="annotation">Bookmark note</label>
+              <textarea id="annotation" maxlength="3000" rows="2"></textarea>
+            </div>
+          </div>
         </details>
         <div class="actions" aria-label="Clip type">
-          <button type="button" data-kind="article" class="primary">Clip article</button>
-          <button type="button" data-kind="selection">Clip selection</button>
-          <button type="button" data-kind="bookmark">Save bookmark</button>
-          <button type="button" data-kind="screenshot">Screenshot visible tab</button>
+          <button type="button" data-kind="article" class="primary">Article</button>
+          <button type="button" data-kind="selection">Selection</button>
+          <button type="button" data-kind="bookmark">Bookmark</button>
+          <button type="button" data-kind="screenshot">Screenshot</button>
         </div>
       </fieldset>
     </div>
