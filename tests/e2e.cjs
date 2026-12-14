@@ -31,7 +31,9 @@ async function run() {
         <img id="responsive-lazy" srcset="/placeholder.png 1x" data-lazy-srcset="/lazy-small 320w, /lazy-large 960w" alt="Lazy photo">
         <img src="data:image/png;base64,${png.toString("base64")}" data-src="/lazy-original" alt="Lazy original"></p>
         <p><a id="link" href="/related">Related guide</a></p></article>
-        <textarea id="textarea">Unselected &lt;em&gt;textarea &amp; text&lt;/em&gt; unselected</textarea>
+        <textarea id="textarea">Unselected &lt;em&gt;textarea &amp; text&lt;/em&gt;
+
+&lt;strong&gt;next line&lt;/strong&gt; unselected</textarea>
         <input id="input" value="Unselected &lt;em&gt;input &amp; text&lt;/em&gt; unselected">`);
     }
   });
@@ -202,9 +204,12 @@ async function run() {
       const formSelection = await save(page, "selection");
       assert.ok(formSelection.content.includes(`&lt;em&gt;${field} &amp; text&lt;/em&gt;`));
       assert.doesNotMatch(formSelection.content, /Unselected|unselected|<em>/);
+      if (field === "textarea") {
+        assert.match(formSelection.content, /&lt;\/em&gt;<br\s*\/?><br\s*\/?>&lt;strong&gt;next line&lt;\/strong&gt;/);
+      }
       await page.close();
     }
-    console.log("Textarea and input → only the selected text, escaped");
+    console.log("Textarea and input → escaped selected text with line breaks preserved");
 
     for (const [menuItemId, extra] of [
       ["article", {}], ["selection", { selectionText: "Selected garden text" }],

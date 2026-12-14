@@ -103,7 +103,11 @@ async function triliumExtract(kind, imageUrl) {
       (active instanceof HTMLInputElement && active.type !== "password");
     if (textControl && active.selectionStart < active.selectionEnd) {
       const paragraph = output.createElement("p");
-      paragraph.textContent = active.value.slice(active.selectionStart, active.selectionEnd);
+      const lines = active.value.slice(active.selectionStart, active.selectionEnd).split("\n");
+      for (const [index, line] of lines.entries()) {
+        if (index) paragraph.append(output.createElement("br"));
+        paragraph.append(output.createTextNode(line));
+      }
       output.body.append(paragraph);
     } else {
       const selection = getSelection();
