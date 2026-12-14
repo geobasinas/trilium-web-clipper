@@ -3,6 +3,7 @@
 const $ = id => document.getElementById(id);
 let tab;
 let parent;
+let titleEdited = false;
 
 function report(message, state, url) {
   $("status").hidden = false;
@@ -65,7 +66,8 @@ async function save(kind) {
     const destination = mode === "parent" ? { mode, ...parent } : { mode };
     const result = await send("save", { clip: {
       kind, tabId: tab.id, windowId: tab.windowId, pageUrl: tab.url,
-      title: $("title").value, tags: $("tags").value, note: $("annotation").value, destination
+      title: titleEdited ? $("title").value : undefined,
+      pageTitle: tab.title, tags: $("tags").value, note: $("annotation").value, destination
     } });
     success(result);
   } catch (error) {
@@ -76,6 +78,7 @@ async function save(kind) {
 }
 
 $("settings").onclick = $("connect").onclick = () => ext.runtime.openOptionsPage();
+$("title").oninput = () => { titleEdited = true; };
 $("destination").onchange = updateDestination;
 $("search").onclick = search;
 $("query").onkeydown = event => { if (event.key === "Enter" && !$("search").disabled) search(); };

@@ -27,7 +27,8 @@ async function handleContextMenu(info, tab) {
     outcome = { result: await saveClip({
       kind, tabId: tab.id, windowId: tab.windowId,
       pageUrl: info.frameUrl || info.pageUrl || tab.url,
-      title: kind === "bookmark" ? info.linkText || info.linkUrl : tab.title,
+      title: kind === "bookmark" ? info.linkText || info.linkUrl : undefined,
+      pageTitle: tab.title,
       linkUrl: info.linkUrl, imageUrl: info.srcUrl, frameId: info.frameId,
       selectedText: info.selectionText
     }) };
@@ -134,15 +135,22 @@ async function uploadImage(connection, ownerId, data, filename) {
 async function saveClip(clip) {
   const { kind, title, pageUrl } = clip;
   if (!clipKinds.has(kind)) throw new Error("Unknown clip type.");
-  const source = webUrl(pageUrl);
-  if (!source) throw new Error("Open an HTTP or HTTPS page before clipping.");
   const labels = labelsFrom(clip.tags);
   const connection = await getConnection();
   const { destination: previous } = await ext.storage.local.get("destination");
   const destination = clip.destination ?? previous ?? { mode: "today" };
-  const heading = title?.trim() || source.hostname;
-  let content;
   let extracted;
+  let page;
+  if (kind !== "bookmark" && kind !== "screenshot") {
+    extracted = await extract(clip);
+  } else if (!clip.linkUrl) {
+    page = await ext.tabs.get(clip.tabId);
+  }
+  const source = webUrl(extracted?.pageUrl ?? page?.url ?? pageUrl);
+  if (!source) throw new Error("Open an HTTP or HTTPS page before clipping.");
+  const pageTitle = extracted?.pageTitle ?? page?.title ?? clip.pageTitle;
+  const heading = title?.trim() || pageTitle?.trim() || source.hostname;
+  let content;
   let screenshot;
   if (kind === "bookmark") {
     const link = webUrl(clip.linkUrl || source.href);
@@ -150,9 +158,8 @@ async function saveClip(clip) {
     content = `<p><a href="${html(link.href)}">${html(heading)}</a></p><p>${html(link.href)}</p>`;
     if (clip.note?.trim()) content += `<p>${html(clip.note.trim()).replace(/\r?\n/g, "<br>")}</p>`;
   } else if (kind === "screenshot") {
-    screenshot = await capture(clip);
+    screenshot = await capture({ ...clip, pageUrl: source.href });
   } else {
-    extracted = await extract(clip);
     content = extracted.html;
   }
 

@@ -1,6 +1,8 @@
 "use strict";
 
 async function triliumExtract(kind, imageUrl) {
+  const pageUrl = location.href;
+  const pageTitle = document.title;
   const images = [];
   const marker = `TRILIUM_CLIP_${crypto.getRandomValues(new Uint32Array(4)).join("_")}_`;
   const allowed = new Set("a abbr b blockquote br caption cite code dd del div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img kbd li mark ol p pre q s samp small span strong sub sup table tbody td th thead tr tfoot u ul var".split(" "));
@@ -108,5 +110,5 @@ async function triliumExtract(kind, imageUrl) {
   const assets = Object.fromEntries(await Promise.all(
     Array.from(downloads, async ([url, result]) => [url, await result])
   ));
-  return { html: output.body.innerHTML, images, marker, assets };
+  return { pageUrl, pageTitle, html: output.body.innerHTML, images, marker, assets };
 }

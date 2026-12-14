@@ -92,12 +92,12 @@ async function run() {
       return page;
     }
 
-    async function verify(noteLink, kind) {
+    async function verify(noteLink, kind, pageUrl = `${url}/`) {
       const noteId = new URL(noteLink).hash.split("/").pop();
       created.unshift(noteId);
       const note = await json(`/notes/${noteId}`);
       assert.equal(note.attributes.find(a => a.name === "clipType").value, kind);
-      assert.equal(note.attributes.find(a => a.name === "pageUrl").value, `${url}/`);
+      assert.equal(note.attributes.find(a => a.name === "pageUrl").value, pageUrl);
       return { note, content: await (await api(`/notes/${noteId}/content`)).text() };
     }
 
@@ -110,17 +110,25 @@ async function run() {
       else assert.ok(bytes.length > 1000 && bytes.subarray(0, 8).equals(png.subarray(0, 8)));
     }
 
-    async function save(page, kind) {
+    async function save(page, kind, pageUrl) {
       await page.locator(`[data-kind=${kind}]`).click();
       const status = page.locator("#status");
       await page.locator("#status:is([data-state=success], [data-state=error])").waitFor();
       assert.equal(await status.getAttribute("data-state"), "success", await status.textContent());
-      return verify(await page.locator("#note-link").getAttribute("href"), kind);
+      return verify(await page.locator("#note-link").getAttribute("href"), kind, pageUrl);
     }
 
     let page = await popup();
+    await source.evaluate(() => {
+      history.pushState({}, "", "/garden");
+      document.title = "Live garden route";
+    });
+    const liveArticle = await save(page, "article", `${url}/garden`);
+    assert.equal(liveArticle.note.title, "Live garden route");
+    assert.ok(liveArticle.content.includes(`Source: <a href="${url}/garden"`));
+
     await page.locator("#title").fill("My clipped article");
-    const article = await save(page, "article");
+    const article = await save(page, "article", `${url}/garden`);
     assert.equal(article.note.title, "My clipped article");
     const now = new Date();
     const localDay = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
@@ -133,6 +141,10 @@ async function run() {
     if (process.env.CLIPPER_SCREENSHOTS) {
       await page.locator("main").screenshot({ path: join(process.env.CLIPPER_SCREENSHOTS, "trilium-clipper-popup.png") });
     }
+    await source.evaluate(() => {
+      history.replaceState({}, "", "/");
+      document.title = "Garden article";
+    });
 
     await page.locator("#destination").selectOption("parent");
     await page.locator("#query").fill(parent.title);
