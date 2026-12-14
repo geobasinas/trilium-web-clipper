@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trilium Web Clipper</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="etapi.js" defer></script>
+  <script src="popup.js" defer></script>
+</head>
+<body class="popup">
+  <main>
+    <header class="brand">
+      <img src="icons/clipper-48.png" width="37" height="37" alt="">
+      <div><p class="eyebrow">Trilium Notes</p><h1>Web Clipper</h1></div>
+      <button id="settings" class="quiet" type="button">Settings</button>
+    </header>
+    <section id="setup" class="card" hidden>
+      <h2>Connect to Trilium</h2>
+      <p class="muted">Add your server and an ETAPI token to start clipping.</p>
+      <button id="connect" class="primary" type="button">Open settings</button>
+    </section>
+    <div id="editor" hidden>
+      <p class="source" id="source"></p>
+      <fieldset id="fields">
+        <legend class="sr-only">Clip details</legend>
+        <label for="title">Title</label>
+        <input id="title" placeholder="Note title">
+        <label for="destination">Save to</label>
+        <select id="destination">
+          <option value="today">Today's day note</option>
+          <option value="parent">Choose a parent note…</option>
+        </select>
+        <div id="parent" hidden>
+          <p id="chosen" class="hint"></p>
+          <label for="query">Find a parent note</label>
+          <div class="search">
+            <input type="search" id="query" placeholder="Search note titles">
+            <button id="search" type="button">Search</button>
+          </div>
+          <select id="results" aria-label="Search results" hidden></select>
+          <p id="search-status" class="hint" role="status"></p>
+        </div>
+        <details>
+          <summary>Tags and bookmark note</summary>
+          <label for="tags">Tags <span class="muted">(comma-separated)</span></label>
+          <input id="tags" placeholder="research, to-read">
+          <label for="annotation">Bookmark note <span class="muted">(optional)</span></label>
+          <textarea id="annotation" maxlength="3000" rows="2" placeholder="Why you're saving this link"></textarea>
+        </details>
+        <div class="actions" aria-label="Clip type">
+          <button type="button" data-kind="article" class="primary">Clip article</button>
+          <button type="button" data-kind="selection">Clip selection</button>
+          <button type="button" data-kind="bookmark">Save bookmark</button>
+          <button type="button" data-kind="screenshot">Screenshot visible tab</button>
+        </div>
+      </fieldset>
+    </div>
+    <div class="notice" id="status" role="status" hidden>
+      <span id="status-text"></span>
+      <a id="note-link" target="_blank" rel="noopener noreferrer" hidden>Open note in Trilium ↗</a>
+    </div>
+  </main>
+</body>
+</html>

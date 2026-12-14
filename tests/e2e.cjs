@@ -1,0 +1,195 @@
+const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
+const { createServer } = require("node:http");
+const { mkdtemp, rm } = require("node:fs/promises");
+const { tmpdir } = require("node:os");
+const { join, resolve } = require("node:path");
+process.env.PW_CHROMIUM_ATTACH_TO_OTHER = "1";
+const { chromium } = require("playwright");
+
+const server = process.env.TRILIUM_URL || "http://127.0.0.1:39871";
+const password = process.env.TRILIUM_PASSWORD;
+const extension = resolve(__dirname, "..");
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==", "base64");
+const paragraph = "Trilium saves useful web research in a personal knowledge base. This fixture contains enough article text for Readability to distinguish its useful content from navigation and other unrelated elements. It also includes an image that can be preserved in the note.";
+const pauseForPermission = process.env.CLIPPER_APPROVE_PERMISSION === "1";
+
+async function run() {
+  assert.ok(password, "Set TRILIUM_PASSWORD for a disposable Trilium instance.");
+  const folder = await mkdtemp(join(tmpdir(), "trilium-clipper-"));
+  const fixture = createServer((req, res) => {
+    if (req.url === "/photo.png") {
+      res.setHeader("Content-Type", "image/png");
+      res.end(png);
+    } else {
+      res.setHeader("Content-Type", "text/html");
+      res.end(`<!doctype html><title>Garden article</title><nav>Navigation</nav>
+        <article><h1>Garden article</h1><p id="selected">Selected garden text, <em>with formatting</em>.</p>
+        <p>${paragraph}</p><p>${paragraph}</p>
+        <p><img src="/photo.png" alt="Garden photo"><img src="/missing.png" alt="Missing photo"></p>
+        <p><a id="link" href="/related">Related guide</a></p></article>`);
+    }
+  });
+  await new Promise(resolve => fixture.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${fixture.address().port}`;
+  let browser;
+  const created = [];
+  let token;
+  async function api(path, method = "GET", data) {
+    const headers = token ? { Authorization: token } : {};
+    if (data) headers["Content-Type"] = "application/json";
+    const response = await fetch(`${server}/etapi${path}`, { method, headers, body: data && JSON.stringify(data) });
+    assert.ok(response.ok, `${method} ${path}: ${response.status} ${await response.clone().text()}`);
+    return response;
+  }
+  const json = async (...args) => (await api(...args)).json();
+  try {
+    browser = await chromium.launchPersistentContext(folder, {
+      ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chromium" }),
+      headless: !pauseForPermission,
+      ignoreDefaultArgs: ["--disable-extensions"],
+      args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]
+    });
+    const worker = browser.serviceWorkers()[0] || await browser.waitForEvent("serviceworker");
+    const base = new URL("/", worker.url()).href.replace(/\/$/, "");
+    const settings = browser.pages()[0];
+    await settings.goto(`${base}/options.html`);
+    await settings.locator("#server").fill(server);
+    await settings.locator("#auth").selectOption("password");
+    await settings.locator("#password").fill(password);
+    await settings.locator("#save").click();
+    await settings.locator("#status[data-state=success]").waitFor({ timeout: pauseForPermission ? 60000 : 8000 }).catch(async error => {
+      throw new Error(`Options: ${await settings.locator("#status").textContent() || error.message}`);
+    });
+    token = await worker.evaluate(async () => (await chrome.storage.local.get("connection")).connection.token);
+    assert.ok(token);
+    const info = await json("/app-info");
+    console.log(`Password login and server permission: Trilium ${info.appVersion}`);
+    await settings.locator("#test").click();
+    await settings.locator("#status[data-state=success]").waitFor();
+    assert.match(await settings.locator("#status").textContent(), /Connection works/);
+    await settings.locator("#token").fill(token);
+    await settings.locator("#save").click();
+    await settings.locator("#status[data-state=success]").waitFor();
+    console.log("Token save and Test connection");
+    if (process.env.CLIPPER_SCREENSHOTS) {
+      await settings.screenshot({ path: join(process.env.CLIPPER_SCREENSHOTS, "trilium-clipper-options.png") });
+    }
+
+    const { note: parent } = await json("/create-note", "POST", {
+      parentNoteId: "root", title: `Clips QA ${Date.now()}`, type: "text", content: ""
+    });
+    created.push(parent.noteId);
+    const source = await browser.newPage();
+    await source.goto(url);
+    async function popup() {
+      await source.bringToFront();
+      const event = browser.waitForEvent("page", { timeout: 8000 });
+      if (pauseForPermission) execFileSync("xdotool", ["key", "alt+shift+y"]);
+      else await worker.evaluate(() => chrome.action.openPopup());
+      const page = await event;
+      await page.locator("#editor").waitFor();
+      return page;
+    }
+
+    async function verify(noteLink, kind) {
+      const noteId = new URL(noteLink).hash.split("/").pop();
+      created.unshift(noteId);
+      const note = await json(`/notes/${noteId}`);
+      assert.equal(note.attributes.find(a => a.name === "clipType").value, kind);
+      assert.equal(note.attributes.find(a => a.name === "pageUrl").value, `${url}/`);
+      return { note, content: await (await api(`/notes/${noteId}/content`)).text() };
+    }
+
+    async function verifyImage(note, content, expected) {
+      const [attachment] = await json(`/notes/${note.noteId}/attachments`);
+      assert.equal(attachment.mime, "image/png");
+      assert.match(content, new RegExp(`api/attachments/${attachment.attachmentId}/image/`));
+      const bytes = Buffer.from(await (await api(`/attachments/${attachment.attachmentId}/content`)).arrayBuffer());
+      if (expected) assert.deepEqual(bytes, expected);
+      else assert.ok(bytes.length > 1000 && bytes.subarray(0, 8).equals(png.subarray(0, 8)));
+    }
+
+    async function save(page, kind) {
+      await page.locator(`[data-kind=${kind}]`).click();
+      const status = page.locator("#status");
+      await page.locator("#status:is([data-state=success], [data-state=error])").waitFor();
+      assert.equal(await status.getAttribute("data-state"), "success", await status.textContent());
+      return verify(await page.locator("#note-link").getAttribute("href"), kind);
+    }
+
+    let page = await popup();
+    await page.locator("#title").fill("My clipped article");
+    const article = await save(page, "article");
+    assert.equal(article.note.title, "My clipped article");
+    const now = new Date();
+    const localDay = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+    assert.ok(article.note.parentNoteIds.includes((await json(`/calendar/days/${localDay}`)).noteId));
+    assert.match(article.content, /personal knowledge base/);
+    assert.doesNotMatch(article.content, /Navigation/);
+    assert.ok(article.content.includes(`${url}/missing.png`));
+    await verifyImage(article.note, article.content, png);
+    console.log("Article → today's day note; readable HTML, binary image and remote fallback");
+    if (process.env.CLIPPER_SCREENSHOTS) {
+      await page.locator("main").screenshot({ path: join(process.env.CLIPPER_SCREENSHOTS, "trilium-clipper-popup.png") });
+    }
+
+    await page.locator("#destination").selectOption("parent");
+    await page.locator("#query").fill(parent.title);
+    await page.locator("#search").click();
+    await page.locator("#results").selectOption(parent.noteId);
+    await page.locator("summary").click();
+    await page.locator("#tags").fill("research, #to-read");
+    await page.locator("#annotation").fill("Keep <this> for later");
+    const bookmark = await save(page, "bookmark");
+    assert.ok(bookmark.note.parentNoteIds.includes(parent.noteId));
+    assert.ok(bookmark.note.attributes.some(a => a.name === "research"));
+    assert.ok(bookmark.note.attributes.some(a => a.name === "to_read"));
+    assert.match(bookmark.content, /Keep &lt;this&gt; for later/);
+    console.log("Bookmark → searched parent; title, URL, annotation and tags");
+    await page.close();
+
+    await source.locator("#selected").evaluate(element => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+    page = await popup();
+    assert.match(await page.locator("#chosen").textContent(), /Clips QA/);
+    const selection = await save(page, "selection");
+    assert.match(selection.content, /Selected garden text, <em>with formatting<\/em>/);
+    assert.ok(selection.note.parentNoteIds.includes(parent.noteId));
+    console.log("Selection → remembered parent; rich text retained");
+
+    const screenshot = await save(page, "screenshot");
+    await verifyImage(screenshot.note, screenshot.content);
+    console.log("Visible screenshot → embedded PNG attachment");
+    await page.close();
+
+    for (const [menuItemId, extra] of [
+      ["article", {}], ["selection", { selectionText: "Selected garden text" }],
+      ["bookmark", { linkUrl: `${url}/related` }], ["image", { srcUrl: `${url}/photo.png` }]
+    ]) {
+      const result = await worker.evaluate(async ({ menuItemId, extra }) => {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        await handleContextMenu({ menuItemId, ...extra }, tab);
+        return (await chrome.storage.local.get("contextOutcome")).contextOutcome;
+      }, { menuItemId, extra });
+      assert.ok(!result.error, result.error);
+      const { note, content } = await verify(result.result.noteLink, menuItemId);
+      if (menuItemId === "image") await verifyImage(note, content, png);
+      if (menuItemId === "bookmark") assert.ok(content.includes(`${url}/related`));
+    }
+    console.log("All four context-menu handlers wrote notes (including image and link)");
+  } finally {
+    for (const note of created) await api(`/notes/${note}`, "DELETE").catch(error => console.warn(error.message));
+    if (token) await api("/auth/logout", "POST").catch(error => console.warn(error.message));
+    await browser?.close();
+    fixture.close();
+    await rm(folder, { force: true, recursive: true });
+  }
+}
+
+run().catch(error => { console.error(error); process.exitCode = 1; });
