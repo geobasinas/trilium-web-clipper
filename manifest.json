@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "Trilium Web Clipper",
+  "version": "1.0.0",
+  "description": "Save articles, selections, bookmarks, and screenshots to your Trilium Notes server.",
+  "action": {
+    "default_title": "Trilium Web Clipper",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/clipper-16.png",
+      "19": "icons/clipper-19.png",
+      "32": "icons/clipper-32.png",
+      "38": "icons/clipper-38.png",
+      "48": "icons/clipper-48.png",
+      "64": "icons/clipper-64.png"
+    }
+  },
+  "icons": {
+    "16": "icons/clipper-16.png",
+    "19": "icons/clipper-19.png",
+    "32": "icons/clipper-32.png",
+    "38": "icons/clipper-38.png",
+    "48": "icons/clipper-48.png",
+    "64": "icons/clipper-64.png",
+    "96": "icons/clipper-96.png",
+    "128": "icons/clipper-128.png",
+    "256": "icons/clipper-256.png",
+    "512": "icons/clipper-512.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["etapi.js", "background.js"]
+  },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "permissions": ["activeTab", "contextMenus", "scripting", "storage"],
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+Y" } }
+  },
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "trilium-web-clipper@geobasinas.github.io",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": { "required": ["authenticationInfo", "browsingActivity", "websiteContent"] }
+    }
+  }
+}
