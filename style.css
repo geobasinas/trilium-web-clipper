@@ -34,7 +34,11 @@ main { padding: var(--space-4); }
 .brand h1 { font-size: 22px; letter-spacing: -.03em; line-height: 1.2; }
 .popup .brand h1 { font-size: 18px; white-space: nowrap; }
 .options .brand h1 { font-size: clamp(22px, 5vw, 28px); }
-.brand #theme { width: auto; margin-left: auto; font-size: 13px; }
+.brand #theme { flex: none; width: var(--control-height); margin-left: auto; padding: 0; }
+#theme svg { display: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme="system"] #theme [data-mode="system"],
+:root[data-theme="light"] #theme [data-mode="light"],
+:root[data-theme="dark"] #theme [data-mode="dark"] { display: block; }
 fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
 .stack, fieldset { display: grid; gap: var(--space-3); }
 .field { display: grid; gap: var(--space-1); min-width: 0; }
@@ -47,8 +51,9 @@ input, select, textarea {
 input, select, button { height: var(--control-height); }
 textarea { resize: vertical; }
 button {
+  display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--gray-8); border-radius: var(--radius); background: var(--gray-1);
-  padding: 0 var(--space-3); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
+  padding: 0 var(--space-3); font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer;
 }
 button:hover { border-color: var(--gray-11); background: var(--gray-3); }
 button:disabled { cursor: wait; opacity: .65; }

@@ -20,7 +20,7 @@ Pin **Trilium Web Clipper** to your toolbar for easy access.
 
 ## Clip something
 
-Choose **System**, **Light**, or **Dark** from the theme menu in the popup or settings. The choice applies to both.
+Use the theme button in the popup or settings to cycle through **System**, **Light**, and **Dark**. The choice applies to both.
 
 Open a web page, then click the toolbar icon (or press **Alt+Shift+Y**, if available). Edit the title, choose **Today's day note** or search for a parent note, and select a clip type:
 

@@ -23,26 +23,48 @@ function surface(page) {
 
 function checkButtons(page) {
   return page.locator("button:visible").evaluateAll(buttons => buttons.map(button => {
-    const { height, whiteSpace, paddingInline } = getComputedStyle(button);
+    const { height, whiteSpace, paddingInline, alignItems, justifyContent } = getComputedStyle(button);
     const range = document.createRange();
     range.selectNodeContents(button);
-    const text = range.getBoundingClientRect();
+    const content = button.id === "theme"
+      ? button.querySelector(`[data-mode="${document.documentElement.dataset.theme}"]`).getBoundingClientRect()
+      : range.getBoundingClientRect();
     const bounds = button.getBoundingClientRect();
-    return [height, whiteSpace, paddingInline, text.left >= bounds.left && text.right <= bounds.right];
+    const centered = Math.abs((content.top + content.bottom) - (bounds.top + bounds.bottom)) <= 4;
+    return [height, whiteSpace, paddingInline, content.left >= bounds.left && content.right <= bounds.right,
+      alignItems, justifyContent, centered, button.id === "theme" ? bounds.width : null];
   })).then(values => {
     assert.ok(values.length);
-    for (const value of values) assert.deepEqual(value, ["36px", "nowrap", "12px", true]);
+    for (const value of values) {
+      const icon = value[7] !== null;
+      assert.deepEqual(value, ["36px", "nowrap", icon ? "0px" : "12px", true, "center", "center", true, icon ? 36 : null]);
+    }
   });
 }
 
 async function checkTheme(page, value, bg) {
-  const result = await page.locator("#theme").evaluate((control, theme) => {
-    control.value = theme;
-    control.dispatchEvent(new Event("change"));
+  const result = await page.locator("#theme").evaluate(control => {
+    control.click();
     const root = document.documentElement;
-    return [root.dataset.theme, getComputedStyle(root).backgroundColor];
-  }, value);
-  assert.deepEqual(result, [value, bg]);
+    const icons = [...control.querySelectorAll("svg")].filter(icon => getComputedStyle(icon).display !== "none");
+    return [root.dataset.theme, getComputedStyle(root).backgroundColor, control.title,
+      control.getAttribute("aria-label"), icons.map(icon => icon.dataset.mode)];
+  });
+  const label = `Theme: ${value[0].toUpperCase()}${value.slice(1)}`;
+  assert.deepEqual(result, [value, bg, label, label, [value]]);
+}
+
+async function checkArticleColors(page, foreground, resting, hovered) {
+  const article = page.locator('[data-kind="article"]');
+  const colors = () => article.evaluate(button => {
+    const { color, backgroundColor } = getComputedStyle(button);
+    return [color, backgroundColor];
+  });
+  await page.mouse.move(0, 0);
+  assert.deepEqual(await colors(), [foreground, resting]);
+  await article.hover();
+  assert.deepEqual(await colors(), [foreground, hovered]);
+  await page.mouse.move(0, 0);
 }
 
 async function capture(locator, surface, dark = false) {
@@ -105,11 +127,14 @@ async function run() {
     await settings.emulateMedia({ colorScheme: "dark" });
     assert.deepEqual(await surface(settings), [darkBg, "light dark"]);
     await checkTheme(settings, "light", lightBg);
+    await checkTheme(settings, "dark", darkBg);
     await checkTheme(settings, "system", darkBg);
     await settings.emulateMedia({ colorScheme: "light" });
     assert.deepEqual(await surface(settings), [lightBg, "light dark"]);
     assert.equal(await settings.locator("#server").evaluate(element => getComputedStyle(element).borderRadius), "3px");
     assert.ok(await settings.locator(".brand img").evaluate(element => element.naturalWidth > 0 && element.src.endsWith(".svg")));
+    assert.equal((await settings.locator("#theme").boundingBox()).x + 36,
+      await settings.locator("#server").evaluate(input => input.getBoundingClientRect().right));
     await checkButtons(settings);
     console.log("Settings → Radix gray light/dark, sharp corners, and vector icon");
     await settings.locator("#server").fill(server);
@@ -132,11 +157,12 @@ async function run() {
     await settings.locator("#status[data-state=success]").waitFor();
     console.log("Token save and Test connection");
     await checkTheme(settings, "light", lightBg);
+    await settings.mouse.move(0, 0);
     await capture(settings, "options");
     await checkTheme(settings, "dark", darkBg);
     await settings.waitForFunction(async () => (await chrome.storage.local.get("theme")).theme === "dark");
     await settings.reload();
-    assert.equal(await settings.locator("#theme").inputValue(), "dark");
+    assert.equal(await settings.locator("#theme").getAttribute("aria-label"), "Theme: Dark");
     assert.deepEqual(await surface(settings), [darkBg, "dark"]);
     await settings.waitForFunction(() => !!document.getElementById("server").value);
     await capture(settings, "options", true);
@@ -188,11 +214,13 @@ async function run() {
 
     let page = await popup();
     await page.emulateMedia({ colorScheme: "light" });
-    assert.equal(await page.locator("#theme").inputValue(), "dark");
+    assert.equal(await page.locator("#theme").getAttribute("aria-label"), "Theme: Dark");
     assert.deepEqual(await surface(page), [darkBg, "dark"]);
     assert.equal(await page.locator("#title").evaluate(element => getComputedStyle(element).borderRadius), "3px");
     assert.ok(await page.locator(".brand img").evaluate(element => element.naturalWidth > 0 && element.src.endsWith(".svg")));
     assert.ok(await page.locator(".brand").evaluate(header => header.scrollWidth === header.clientWidth));
+    assert.equal(await page.locator("#settings").evaluate(button => button.getBoundingClientRect().right),
+      await page.locator("#title").evaluate(input => input.getBoundingClientRect().right));
     await checkButtons(page);
     const actions = await page.locator(".actions button").evaluateAll(buttons => buttons.map(button => {
       const { x, y, width, height } = button.getBoundingClientRect();
@@ -230,16 +258,20 @@ async function run() {
     assert.doesNotMatch(article.content, /placeholder\.png|\/image\/Image\.png/);
     console.log("Lazy images → real attachments instead of data and responsive placeholders");
     console.log("Article → today's day note; readable HTML, binary image and remote fallback");
+    await checkArticleColors(page, "rgb(17, 17, 17)", "rgb(238, 238, 238)", "rgb(180, 180, 180)");
     await capture(page.locator("main"), "popup", true);
+    await checkTheme(page, "system", lightBg);
     await checkTheme(page, "light", lightBg);
-    await settings.waitForFunction(() => document.getElementById("theme").value === "light");
+    await settings.waitForFunction(() => document.documentElement.dataset.theme === "light");
     assert.deepEqual(await surface(settings), [lightBg, "light"]);
+    await checkArticleColors(page, "rgb(252, 252, 252)", "rgb(32, 32, 32)", "rgb(100, 100, 100)");
+    console.log("Article → Radix gray 12 at rest and gray 11 only on hover in both themes");
     await capture(page.locator("main"), "popup");
     await checkTheme(settings, "dark", darkBg);
-    await page.waitForFunction(() => document.getElementById("theme").value === "dark");
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
     assert.deepEqual(await surface(page), [darkBg, "dark"]);
     await checkTheme(page, "system", lightBg);
-    await settings.waitForFunction(() => document.getElementById("theme").value === "system");
+    await settings.waitForFunction(() => document.documentElement.dataset.theme === "system");
     console.log("Theme → immediate changes, persistence on reopening, and live sync in both directions");
     await source.evaluate(() => {
       history.replaceState({}, "", "/");
