@@ -100,9 +100,18 @@ async function triliumExtract(kind, imageUrl) {
     if (!article?.content) throw new Error("No readable article was found. Try Clip selection or Save bookmark.");
     for (const child of article.content.childNodes) clean(child, output.body);
   } else if (kind === "selection") {
-    const selection = getSelection();
-    for (let i = 0; selection && !selection.isCollapsed && i < selection.rangeCount; i++) {
-      for (const child of selection.getRangeAt(i).cloneContents().childNodes) clean(child, output.body);
+    const active = document.activeElement;
+    const textControl = active instanceof HTMLTextAreaElement ||
+      (active instanceof HTMLInputElement && active.type !== "password");
+    if (textControl && active.selectionStart < active.selectionEnd) {
+      const paragraph = output.createElement("p");
+      paragraph.textContent = active.value.slice(active.selectionStart, active.selectionEnd);
+      output.body.append(paragraph);
+    } else {
+      const selection = getSelection();
+      for (let i = 0; selection && !selection.isCollapsed && i < selection.rangeCount; i++) {
+        for (const child of selection.getRangeAt(i).cloneContents().childNodes) clean(child, output.body);
+      }
     }
     if (!output.body.textContent.trim() && !images.length) return null;
   } else if (!addImage(output.body, imageUrl)) {

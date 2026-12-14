@@ -29,7 +29,9 @@ async function run() {
         <p><img src="/photo.png" alt="Garden photo"><img src="/missing.png" alt="Missing photo"></p>
         <p><img srcset="/responsive.png 1x" alt="Responsive photo">
         <img data-lazy-srcset="/lazy-small 320w, /lazy-large 960w" alt="Lazy photo"></p>
-        <p><a id="link" href="/related">Related guide</a></p></article>`);
+        <p><a id="link" href="/related">Related guide</a></p></article>
+        <textarea id="textarea">Unselected &lt;em&gt;textarea &amp; text&lt;/em&gt; unselected</textarea>
+        <input id="input" value="Unselected &lt;em&gt;input &amp; text&lt;/em&gt; unselected">`);
     }
   });
   await new Promise(resolve => fixture.listen(0, "127.0.0.1", resolve));
@@ -185,6 +187,19 @@ async function run() {
     await verifyImage(screenshot.note, screenshot.content);
     console.log("Visible screenshot → embedded PNG attachment");
     await page.close();
+
+    for (const field of ["textarea", "input"]) {
+      await source.locator(`#${field}`).evaluate(element => {
+        element.focus();
+        element.setSelectionRange("Unselected ".length, element.value.lastIndexOf(" unselected"));
+      });
+      page = await popup();
+      const formSelection = await save(page, "selection");
+      assert.ok(formSelection.content.includes(`&lt;em&gt;${field} &amp; text&lt;/em&gt;`));
+      assert.doesNotMatch(formSelection.content, /Unselected|unselected|<em>/);
+      await page.close();
+    }
+    console.log("Textarea and input → only the selected text, escaped");
 
     for (const [menuItemId, extra] of [
       ["article", {}], ["selection", { selectionText: "Selected garden text" }],
