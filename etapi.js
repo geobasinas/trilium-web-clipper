@@ -111,7 +111,7 @@ async function notePath(connection, note) {
 const systemLabels = new Set(["clipType", "pageUrl", "iconClass"]);
 
 function describeNote(note) {
-  const labels = (note.attributes ?? []).filter(item => item.type === "label" && !item.isInheritable);
+  const labels = (note.attributes ?? []).filter(item => item.type === "label" && !item.isInheritable && item.noteId === note.noteId);
   const value = name => labels.find(item => item.name === name)?.value;
   return {
     noteId: note.noteId, title: note.title, type: note.type, created: note.utcDateCreated, modified: note.utcDateModified,
