@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { createServer } = require("node:http");
-const { mkdtemp, rm } = require("node:fs/promises");
+const { cp, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join, resolve } = require("node:path");
 process.env.PW_CHROMIUM_ATTACH_TO_OTHER = "1";
@@ -9,7 +9,8 @@ const { chromium } = require("playwright");
 
 const server = process.env.TRILIUM_URL || "http://127.0.0.1:39871";
 const password = process.env.TRILIUM_PASSWORD;
-const extension = resolve(__dirname, "..");
+const sourceFolder = resolve(__dirname, "..");
+let extension;
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==", "base64");
 const paragraph = "Trilium saves useful web research in a personal knowledge base. This fixture contains enough article text for Readability to distinguish its useful content from navigation and other unrelated elements. It also includes an image that can be preserved in the note.";
 const pauseForPermission = process.env.CLIPPER_APPROVE_PERMISSION === "1";
@@ -65,6 +66,11 @@ async function capture(locator, surface, dark = false) {
 async function run() {
   assert.ok(password, "Set TRILIUM_PASSWORD for a disposable Trilium instance.");
   const folder = await mkdtemp(join(tmpdir(), "trilium-clipper-"));
+  // The on-page UI uses a closed shadow root; the copy under test opens it so the test can reach it.
+  extension = await mkdtemp(join(tmpdir(), "trilium-clipper-ext-"));
+  await cp(sourceFolder, extension, { recursive: true, filter: path => !/[\\/](\.git|tests)$/.test(path) });
+  const inpage = join(extension, "inpage.js");
+  await writeFile(inpage, (await readFile(inpage, "utf8")).replace('mode: "closed"', 'mode: "open"'));
   const fixture = createServer((req, res) => {
     if (["/photo.png", "/responsive.png", "/lazy-large", "/lazy-original", "/placeholder.png"].includes(req.url)) {
       res.setHeader("Content-Type", "image/png");
@@ -581,6 +587,7 @@ async function run() {
     await browser?.close();
     fixture.close();
     await rm(folder, { force: true, recursive: true });
+    await rm(extension, { force: true, recursive: true });
   }
 }
 

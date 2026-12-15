@@ -73,7 +73,7 @@
     if (roots.has(name) && roots.get(name).host.isConnected) return roots.get(name);
     const host = document.createElement("div");
     host.dataset.triliumClipper = name;
-    const shadow = host.attachShadow({ mode: "open" });
+    const shadow = host.attachShadow({ mode: "closed" });
     const root = element("div", { className: "ui" });
     shadow.append(element("style", { textContent: css + extraCss }), root);
     document.documentElement.append(host);
