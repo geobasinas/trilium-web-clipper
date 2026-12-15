@@ -376,8 +376,12 @@ async function captureFull(clip, format, progress) {
     .then(results => results[0].result);
   const page = await run(() => {
     const root = document.scrollingElement || document.documentElement;
-    globalThis.triliumFullPage = { x: scrollX, y: scrollY, behavior: root.style.scrollBehavior, hidden: [] };
+    const snap = [document.documentElement, document.body].filter(Boolean).map(node =>
+      [node, node.style.getPropertyValue("scroll-snap-type"), node.style.getPropertyPriority("scroll-snap-type")]);
+    globalThis.triliumFullPage = { x: scrollX, y: scrollY, behavior: root.style.scrollBehavior, hidden: [], snap };
     root.style.scrollBehavior = "auto";
+    // Scroll snapping would skip rows between captures.
+    for (const [node] of snap) node.style.setProperty("scroll-snap-type", "none", "important");
     return { height: root.scrollHeight, view: innerHeight, viewport: innerWidth, width: document.documentElement.clientWidth };
   });
   const maxPixels = 16000;
@@ -412,7 +416,11 @@ async function captureFull(clip, format, progress) {
     }
   } finally {
     await run(() => {
-      const { x, y, behavior, hidden } = triliumFullPage;
+      const { x, y, behavior, hidden, snap } = triliumFullPage;
+      for (const [node, value, priority] of snap) {
+        if (value) node.style.setProperty("scroll-snap-type", value, priority);
+        else node.style.removeProperty("scroll-snap-type");
+      }
       for (const [node, value, priority] of hidden) {
         if (value) node.style.setProperty("visibility", value, priority);
         else node.style.removeProperty("visibility");
