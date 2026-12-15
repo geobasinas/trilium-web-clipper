@@ -104,7 +104,8 @@
     };
     const buttons = actions.map(action => {
       const button = element("button", { type: "button", className: "outline", textContent: action.label });
-      button.onclick = async () => {
+      button.onclick = async event => {
+        if (!event.isTrusted) return;
         if (action.href) {
           if (/^https?:\/\//i.test(action.href)) window.open(action.href, "_blank", "noopener");
           return;
