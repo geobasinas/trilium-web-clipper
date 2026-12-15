@@ -73,3 +73,64 @@ function html(value) {
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]
   ));
 }
+
+const defaultSettings = {
+  clipType: "article", destination: "last", tags: "", afterSave: "toast", warnDuplicates: true,
+  screenshotMode: "visible", imageFormat: "png", screenshotCaption: true,
+  highlightColor: "yellow", restoreHighlights: true, highlightLinks: false
+};
+
+async function getSettings() {
+  const { settings } = await ext.storage.local.get("settings");
+  return { ...defaultSettings, ...settings };
+}
+
+const noteCache = new Map();
+
+function getNote(connection, noteId, fresh = false) {
+  if (fresh || !noteCache.has(noteId)) {
+    const pending = request(connection, `/notes/${encodeURIComponent(noteId)}`);
+    pending.catch(() => noteCache.delete(noteId));
+    noteCache.set(noteId, pending);
+  }
+  return noteCache.get(noteId);
+}
+
+async function notePath(connection, note) {
+  const parts = [];
+  let id = note.parentNoteIds?.[0];
+  for (let depth = 0; depth < 3 && id && id !== "root" && id !== "none"; depth++) {
+    const parent = await getNote(connection, id).catch(() => null);
+    if (!parent) break;
+    parts.unshift(parent.title);
+    id = parent.parentNoteIds?.[0];
+  }
+  return parts.join(" / ");
+}
+
+const systemLabels = new Set(["clipType", "pageUrl", "iconClass"]);
+
+function describeNote(note) {
+  const labels = (note.attributes ?? []).filter(item => item.type === "label" && !item.isInheritable && item.noteId === note.noteId);
+  const value = name => labels.find(item => item.name === name)?.value;
+  return {
+    noteId: note.noteId, title: note.title, type: note.type, created: note.utcDateCreated, modified: note.utcDateModified,
+    clipType: value("clipType"), pageUrl: value("pageUrl"), parentNoteIds: note.parentNoteIds ?? [],
+    parentBranchIds: note.parentBranchIds ?? [], childNoteIds: (note.childNoteIds ?? []).filter(id => !id.startsWith("_")),
+    labels: labels.filter(item => !systemLabels.has(item.name)).map(({ attributeId, name }) => ({ attributeId, name }))
+  };
+}
+
+async function searchNotes(connection, search, { limit = 20, fast = true, orderBy, orderDirection, paths = true } = {}) {
+  const query = new URLSearchParams({ search, fastSearch: String(fast), limit: String(limit) });
+  if (orderBy) query.set("orderBy", orderBy);
+  if (orderDirection) query.set("orderDirection", orderDirection);
+  const { results } = await request(connection, `/notes?${query}`);
+  return Promise.all(results.filter(note => !note.noteId.startsWith("_")).map(async note => (
+    { ...describeNote(note), path: paths ? await notePath(connection, note) : "" }
+  )));
+}
+
+function findDuplicates(connection, url) {
+  return searchNotes(connection, `#pageUrl = "${url.replace(/["\\]/g, "")}"`, { limit: 5, orderBy: "utcDateModified", orderDirection: "desc" });
+}

@@ -8,68 +8,153 @@
   <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="etapi.js" defer></script>
+  <script src="ui.js" defer></script>
   <script src="popup.js" defer></script>
 </head>
 <body class="popup">
   <main>
     <header class="brand">
-      <img src="icons/icon.svg" width="32" height="32" alt="">
+      <img src="icons/icon.svg" width="20" height="20" alt="">
       <h1>Web Clipper</h1>
-      <button id="theme" class="quiet" type="button" aria-label="Theme: System" title="Theme: System">
-        <svg data-mode="system" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg>
-        <svg data-mode="light" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-        <svg data-mode="dark" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 15.3A9 9 0 0 1 8.7 3.5a9 9 0 1 0 11.8 11.8Z"/></svg>
-      </button>
-      <button id="settings" class="quiet" type="button">Settings</button>
+      <span id="connection-status" data-state="off"><span class="dot"></span><span>Not connected</span></span>
+      <span class="grow"></span>
+      <button id="open-panel" class="quiet icon-button" type="button" aria-label="Open side panel" title="Open side panel"><i data-icon="sidebar"></i></button>
+      <button id="theme" class="quiet icon-button" type="button" aria-label="Theme: System" title="Theme: System"><i data-icon="monitor"></i><i data-icon="sun"></i><i data-icon="moon"></i></button>
+      <button id="settings" class="quiet icon-button" type="button" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
     </header>
-    <button id="connect" class="primary" type="button" hidden>Connect to Trilium</button>
-    <div id="editor" hidden>
-      <fieldset id="fields">
-        <legend class="sr-only">Clip details</legend>
-        <div class="field">
-          <label for="title">Title</label>
-          <input id="title">
+
+    <section id="disconnected" class="stack" hidden>
+      <div class="empty">
+        <p><strong>Not connected to Trilium</strong></p>
+        <p class="small">Add your server address and ETAPI token to start clipping.</p>
+      </div>
+      <button id="connect" class="primary block" type="button">Connect to Trilium</button>
+    </section>
+
+    <form id="editor" class="stack" hidden>
+      <div class="card page-card">
+        <img id="favicon" alt="" hidden>
+        <span id="favicon-fallback" class="favicon"></span>
+        <div class="grow">
+          <label for="title" class="sr-only">Title</label>
+          <input id="title" maxlength="500">
+          <p id="host" class="small muted truncate"></p>
         </div>
-        <div class="field">
-          <label for="destination">Save to</label>
-          <select id="destination">
-            <option value="today">Today's day note</option>
-            <option id="parent-option" value="parent">Parent note</option>
-          </select>
+      </div>
+
+      <div id="duplicate" class="notice" data-state="warn" hidden>
+        <i data-icon="info"></i>
+        <div class="grow">
+          <p><strong>You clipped this page before</strong></p>
+          <p id="duplicate-title" class="small muted truncate"></p>
         </div>
-        <div id="parent" class="field" hidden>
-          <label for="query">Find a parent note</label>
-          <div class="search">
-            <input type="search" id="query">
-            <button id="search" type="button">Search</button>
+        <button id="duplicate-append" type="button">Append to it</button>
+      </div>
+
+      <div class="kinds" role="group" aria-label="Clip type">
+        <button type="button" data-kind="article" aria-pressed="true"><i data-icon="article"></i>Article</button>
+        <button type="button" data-kind="selection" aria-pressed="false"><i data-icon="selection"></i>Selection</button>
+        <button type="button" data-kind="bookmark" aria-pressed="false"><i data-icon="bookmark"></i>Bookmark</button>
+        <button type="button" data-kind="screenshot" aria-pressed="false"><i data-icon="screenshot"></i>Screenshot</button>
+        <button type="button" data-kind="highlights" aria-pressed="false"><i data-icon="highlights"></i>Highlights</button>
+      </div>
+
+      <div id="screenshot-options" hidden>
+        <div class="segmented" role="group" aria-label="Screenshot mode">
+          <button type="button" data-capture="visible" aria-pressed="true"><i data-icon="monitor"></i>Visible</button>
+          <button type="button" data-capture="area" aria-pressed="false"><i data-icon="crop"></i>Area</button>
+          <button type="button" data-capture="full" aria-pressed="false"><i data-icon="fullpage"></i>Full page</button>
+        </div>
+        <p id="capture-hint" class="small muted" style="margin-top:6px"></p>
+      </div>
+
+      <div id="highlight-options" class="stack" hidden>
+        <div id="highlight-list" class="card" style="padding:4px 12px" hidden></div>
+        <p id="highlight-empty" class="small muted">No highlights on this page yet. Turn on highlight mode, then select text on the page.</p>
+        <div class="row">
+          <button id="highlight-start" type="button" class="grow"><i data-icon="highlights"></i>Highlight on page</button>
+          <button id="highlight-clear" type="button" hidden>Clear</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-head">
+          <span class="label">Save to</span>
+          <div class="segmented" role="group" aria-label="Save mode" style="width:200px">
+            <button type="button" data-mode="new" aria-pressed="true">New note</button>
+            <button type="button" data-mode="append" aria-pressed="false">Append</button>
           </div>
-          <select id="results" aria-label="Search results" hidden></select>
-          <p id="search-status" role="status"></p>
         </div>
-        <details>
-          <summary>Tags and bookmark note</summary>
-          <div class="stack">
-            <div class="field">
-              <label for="tags">Tags</label>
-              <input id="tags">
-            </div>
-            <div class="field">
-              <label for="annotation">Bookmark note</label>
-              <textarea id="annotation" maxlength="3000" rows="2"></textarea>
-            </div>
+        <div id="chosen">
+          <i data-icon="calendar"></i>
+          <div class="grow">
+            <div id="chosen-title" class="truncate"><strong>Today's day note</strong></div>
+            <div id="chosen-path" class="small muted truncate" hidden></div>
           </div>
-        </details>
-        <div class="actions" aria-label="Clip type">
-          <button type="button" data-kind="article" class="primary">Article</button>
-          <button type="button" data-kind="selection">Selection</button>
-          <button type="button" data-kind="bookmark">Bookmark</button>
-          <button type="button" data-kind="screenshot">Screenshot</button>
+          <button id="change" type="button">Change</button>
         </div>
-      </fieldset>
-    </div>
+        <div id="picker" hidden>
+          <div class="destination">
+            <i data-icon="search"></i>
+            <label for="query" class="sr-only">Search notes</label>
+            <input type="search" id="query" placeholder="Search notes…" autocomplete="off">
+          </div>
+          <div id="results" class="card list" hidden></div>
+          <p id="search-status" class="small muted" role="status" style="margin-top:4px"></p>
+        </div>
+        <div id="recents" class="chips" style="margin-top:8px"></div>
+      </div>
+
+      <div id="append-options" class="stack" hidden>
+        <div class="row">
+          <span class="label grow">Insert at</span>
+          <div class="segmented" role="group" aria-label="Insert position" style="width:160px">
+            <button type="button" data-position="bottom" aria-pressed="true">Bottom</button>
+            <button type="button" data-position="top" aria-pressed="false">Top</button>
+          </div>
+        </div>
+        <label class="switch">Add date and source heading<input id="append-heading" type="checkbox" checked></label>
+        <div id="append-preview" class="preview"></div>
+      </div>
+
+      <div id="tag-field" class="field">
+        <label for="tag-input">Tags</label>
+        <div id="tags" class="tags"><input id="tag-input" placeholder="Add a tag…" autocomplete="off"></div>
+      </div>
+
+      <div class="field">
+        <label for="annotation">Note</label>
+        <textarea id="annotation" maxlength="3000" rows="2" placeholder="Add a comment (optional)"></textarea>
+      </div>
+
+      <button id="save" class="primary block" type="submit"><span id="save-label">Save to Trilium</span><kbd>Ctrl ↵</kbd></button>
+    </form>
+
+    <section id="saving" class="stack" hidden>
+      <div class="card"><ul id="steps" class="steps"></ul></div>
+    </section>
+
+    <section id="saved" class="stack" hidden>
+      <div class="result">
+        <span class="badge"><i data-icon="check"></i></span>
+        <h2 id="saved-heading">Saved to Trilium</h2>
+        <p id="saved-title" class="muted"></p>
+        <p id="saved-warning" class="small muted" hidden>Some images could not be attached.</p>
+      </div>
+      <div class="result-actions">
+        <a id="note-link" class="button primary" target="_blank" rel="noopener noreferrer"><i data-icon="external"></i>Open note in Trilium</a>
+        <button id="copy-link" type="button"><i data-icon="copy"></i>Copy link</button>
+        <button id="undo" type="button"><i data-icon="undo"></i>Undo</button>
+        <button id="again" type="button">Clip again</button>
+      </div>
+    </section>
+
     <div class="notice" id="status" role="status" hidden>
-      <span id="status-text"></span>
-      <a id="note-link" target="_blank" rel="noopener noreferrer" hidden>Open note in Trilium ↗</a>
+      <i data-icon="alert"></i>
+      <div class="grow">
+        <span id="status-text"></span>
+        <a id="outcome-link" target="_blank" rel="noopener noreferrer" hidden>Open note in Trilium</a>
+      </div>
     </div>
   </main>
 </body>

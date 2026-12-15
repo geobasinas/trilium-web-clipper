@@ -12,6 +12,9 @@
     root.dataset.theme = value;
     scheme.content = value === "system" ? "light dark" : value;
     const control = document.getElementById("theme");
+    for (const button of document.querySelectorAll("[data-theme-value]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.themeValue === value));
+    }
     if (control) {
       control.title = `Theme: ${value[0].toUpperCase()}${value.slice(1)}`;
       control.setAttribute("aria-label", control.title);
@@ -25,13 +28,15 @@
     }
   });
   document.addEventListener("DOMContentLoaded", () => {
-    const control = document.getElementById("theme");
-    apply(root.dataset.theme);
-    control.addEventListener("click", () => {
-      const next = modes[(modes.indexOf(root.dataset.theme) + 1) % modes.length];
+    const choose = next => {
       apply(next);
       localStorage.setItem(key, next);
       storage.local.set({ [key]: next }).catch(console.error);
-    });
+    };
+    apply(root.dataset.theme);
+    document.getElementById("theme")?.addEventListener("click", () => choose(modes[(modes.indexOf(root.dataset.theme) + 1) % modes.length]));
+    for (const button of document.querySelectorAll("[data-theme-value]")) {
+      button.addEventListener("click", () => choose(button.dataset.themeValue));
+    }
   });
 })();
