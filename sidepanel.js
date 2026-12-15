@@ -196,6 +196,7 @@ function prompt(label, value, submit) {
 
 async function renderDetail(noteId) {
   const note = await send("note", { noteId });
+  state.pins = (await ext.storage.local.get("pins")).pins ?? [];
   const back = el("button", { type: "button", className: "quiet" }, [icon("left"), "Back"]);
   back.onclick = () => open(null);
   const slot = el("div");
