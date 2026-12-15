@@ -55,7 +55,8 @@ function triliumHighlight(action = "toggle", value = null, settings = {}) {
     const raw = range.toString();
     const text = raw.replace(/\s+/g, " ").trim().slice(0, 5000);
     if (!text) return false;
-    const id = crypto.randomUUID();
+    // randomUUID is missing on insecure (http) pages.
+    const id = crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     const color = extra.color ?? state.color;
     if (!wrap(range, id, color)) return false;
     state.items.push({ id, raw, text, color, note, saved: Boolean(extra.saved) });
