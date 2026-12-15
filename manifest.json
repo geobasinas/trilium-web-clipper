@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Trilium Web Clipper",
-  "version": "1.0.0",
-  "description": "Save articles, selections, bookmarks, and screenshots to your Trilium Notes server.",
+  "version": "1.1.0",
+  "description": "Save articles, selections, highlights, bookmarks, and screenshots to your Trilium Notes server.",
   "action": {
     "default_title": "Trilium Web Clipper",
     "default_popup": "popup.html",
@@ -32,9 +32,19 @@
     "scripts": ["etapi.js", "background.js"]
   },
   "options_ui": { "page": "options.html", "open_in_tab": true },
-  "permissions": ["activeTab", "contextMenus", "scripting", "storage"],
+  "side_panel": { "default_path": "sidepanel.html" },
+  "sidebar_action": {
+    "default_title": "Trilium Web Clipper",
+    "default_panel": "sidepanel.html",
+    "default_icon": { "16": "icons/clipper-16.png", "32": "icons/clipper-32.png" },
+    "open_at_install": false
+  },
+  "permissions": ["activeTab", "contextMenus", "scripting", "sidePanel", "storage"],
   "commands": {
-    "_execute_action": { "suggested_key": { "default": "Alt+Shift+Y" } }
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+Y" }, "description": "Open the clipper" },
+    "clip-article": { "suggested_key": { "default": "Alt+Shift+A" }, "description": "Clip the article on this page" },
+    "area-screenshot": { "suggested_key": { "default": "Alt+Shift+S" }, "description": "Screenshot an area" },
+    "toggle-highlight": { "suggested_key": { "default": "Alt+Shift+H" }, "description": "Turn highlight mode on or off" }
   },
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "browser_specific_settings": {

@@ -20,18 +20,25 @@ Pin **Trilium Web Clipper** to your toolbar for easy access.
 
 ## Clip something
 
-Use the theme button in the popup or settings to cycle through **System**, **Light**, and **Dark**. The choice applies to both.
-
-Open a web page, then click the toolbar icon (or press **Alt+Shift+Y**, if available). Edit the title, choose **Today's day note** or search for a parent note, and select a clip type:
+Open a web page, then click the toolbar icon (or press **Alt+Shift+Y**, if available). Pick a clip type, adjust the title, destination, tags and note, then choose **Save to Trilium** (**Ctrl+Enter**). Picking a type does not save by itself.
 
 | Action | Saves |
 | --- | --- |
 | **Article** | The main article with simplified HTML and supported images. |
 | **Selection** | The text you selected on the page, with basic formatting. |
-| **Bookmark** | The title, link, and an optional note you can add under **Tags and bookmark note**. |
-| **Screenshot** | The visible portion of the tab as an embedded PNG attachment. |
+| **Bookmark** | The title, link, and an optional note. |
+| **Screenshot** | The **Visible** part of the tab, an **Area** you drag on the page, or the **Full page** stitched while scrolling (cut off at about 16,000 px). |
+| **Highlights** | The passages you marked in highlight mode, grouped in one note. |
 
-The clipper remembers the last destination you saved to and shows an **Open note in Trilium** link after saving. Every note receives `#clipType` and `#pageUrl` labels. Add more as comma-separated tags; hyphens become underscores to match Trilium label names. Right-click a page, selection, link, or image for a quick clip to the same destination; open the toolbar popup to see the result.
+**Save to** switches between **New note** (under today's day note or a parent you search for) and **Append**, which adds the clip to the top or bottom of an existing note, optionally under a date and source heading. New notes receive `#clipType` and `#pageUrl` labels plus your tags; hyphens become underscores to match Trilium label names. Appending does not add labels. When the page was clipped before, the popup offers to append to that note.
+
+**Highlight mode** (popup, right-click menu, or **Alt+Shift+H**) adds a toolbar to the page. Select text to highlight it in one of four colours or attach a note to it, click a highlight to remove it, then save them together. Highlights are remembered per page until you clear them.
+
+Right-click a page, selection, link, or image for a quick clip, or use **Alt+Shift+S** for an area screenshot. The result appears as a toast on the page with **Open note**, **Undo**, or **Retry**.
+
+The **side panel** (the panel button in the popup) lists recent clips, lets you browse and search the note tree, and create, tag, rename, move, pin, and delete notes, or clip the current page into the selected note.
+
+**Settings** cover the connection, clipping defaults, screenshots, highlights, shortcuts, and the **System**, **Light**, or **Dark** theme.
 
 Clipped page images are attached when the browser can read them. Images blocked by cross-origin rules, over 5 MiB, in unsupported formats, or after the first eight distinct image URLs are left as remote links where possible. Browser-internal pages and some protected tabs cannot be clipped. Clips and credentials are sent to your configured server, not to a clipper service; the browser may also fetch images from their original URLs.
 

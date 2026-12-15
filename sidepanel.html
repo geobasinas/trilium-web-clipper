@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Trilium Web Clipper</title>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script src="etapi.js" defer></script>
+  <script src="ui.js" defer></script>
+  <script src="sidepanel.js" defer></script>
+</head>
+<body class="panel">
+  <header>
+    <div class="brand">
+      <img src="icons/icon.svg" width="20" height="20" alt="">
+      <h1>Trilium</h1>
+      <span id="connection-status" data-state="off"><span class="dot"></span><span>Not connected</span></span>
+      <span class="grow"></span>
+      <button id="refresh" class="quiet icon-button" type="button" aria-label="Refresh" title="Refresh"><i data-icon="undo"></i></button>
+      <button id="theme" class="quiet icon-button" type="button" aria-label="Theme: System" title="Theme: System"><i data-icon="monitor"></i><i data-icon="sun"></i><i data-icon="moon"></i></button>
+      <button id="settings" class="quiet icon-button" type="button" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
+    </div>
+    <div class="search">
+      <i data-icon="search"></i>
+      <label for="query" class="sr-only">Search notes</label>
+      <input id="query" type="search" placeholder="Search notes…" autocomplete="off">
+    </div>
+  </header>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="recent" aria-selected="true">Recent</button>
+    <button type="button" role="tab" data-tab="notes" aria-selected="false">Notes</button>
+  </div>
+  <main id="view" aria-live="polite"></main>
+  <footer>
+    <button type="button" data-clip="article"><i data-icon="article"></i>Clip</button>
+    <button type="button" data-clip="screenshot"><i data-icon="crop"></i>Screenshot</button>
+    <button type="button" data-clip="highlight"><i data-icon="highlights"></i>Highlight</button>
+  </footer>
+</body>
+</html>

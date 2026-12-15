@@ -1,7 +1,7 @@
 "use strict";
 
-const $ = id => document.getElementById(id);
 let saved;
+let auth = "token";
 
 function setStatus(message, state) {
   const status = $("status");
@@ -11,11 +11,12 @@ function setStatus(message, state) {
 }
 
 function updateMode() {
-  const passwordMode = $("auth").value === "password";
+  const passwordMode = auth === "password";
   $("token-fields").hidden = passwordMode;
   $("password-fields").hidden = !passwordMode;
   $("test").hidden = passwordMode;
   $("save").textContent = passwordMode ? "Log in" : "Save";
+  for (const button of document.querySelectorAll("[data-auth]")) button.setAttribute("aria-pressed", String(button.dataset.auth === auth));
 }
 
 function updateServer() {
@@ -24,12 +25,17 @@ function updateServer() {
   $("token").placeholder = value.replace(/\/+$/, "") === saved?.server ? "Saved token" : "";
 }
 
-$("auth").addEventListener("change", updateMode);
+for (const button of document.querySelectorAll("[data-auth]")) {
+  button.onclick = () => {
+    auth = button.dataset.auth;
+    updateMode();
+  };
+}
 $("server").addEventListener("input", updateServer);
 
 async function connect(save) {
   if (!$("connection").reportValidity()) return;
-  const passwordMode = $("auth").value === "password";
+  const passwordMode = auth === "password";
   $("test").disabled = $("save").disabled = true;
   try {
     const server = serverUrl($("server").value);
@@ -56,8 +62,9 @@ async function connect(save) {
       $("server").value = server;
       $("token").value = $("password").value = $("totp").value = "";
       updateServer();
-      $("auth").value = "token";
+      auth = "token";
       updateMode();
+      showConnection(connection);
     }
     setStatus(save ? `Connected to Trilium ${info.appVersion}.` :
       `Connection works · Trilium ${info.appVersion}.`, "success");
@@ -79,4 +86,61 @@ ext.storage.local.get("connection").then(({ connection }) => {
   saved = connection;
   $("server").value = connection.server;
   updateServer();
+  showConnection(connection);
 });
+
+async function loadSettings() {
+  const settings = await getSettings();
+  let timer;
+  const store = async (name, value) => {
+    settings[name] = value;
+    await ext.storage.local.set({ settings });
+    $("saved-note").style.opacity = 1;
+    clearTimeout(timer);
+    timer = setTimeout(() => { $("saved-note").style.opacity = 0; }, 1500);
+  };
+  for (const control of document.querySelectorAll("[data-setting]")) {
+    const name = control.dataset.setting;
+    if (control.type === "checkbox") {
+      control.checked = Boolean(settings[name]);
+      control.onchange = () => store(name, control.checked);
+    } else if (control.matches("input, select")) {
+      control.value = settings[name];
+      control.onchange = () => store(name, control.value.trim());
+    } else {
+      const buttons = [...control.querySelectorAll("[data-value]")];
+      const mark = () => buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.value === settings[name])));
+      for (const button of buttons) button.onclick = () => store(name, button.dataset.value).then(mark);
+      mark();
+    }
+  }
+}
+
+async function loadShortcuts() {
+  const commands = await ext.commands.getAll();
+  $("shortcuts").replaceChildren(...commands.map(command => el("div", { className: "shortcut" }, [
+    el("span", { textContent: command.description || "Open the clipper" }),
+    command.shortcut ? el("kbd", { textContent: command.shortcut }) : el("span", { className: "small muted", textContent: "Not set" })
+  ])));
+}
+
+$("edit-shortcuts").onclick = async () => {
+  if (ext.commands.openShortcutSettings) return ext.commands.openShortcutSettings();
+  try {
+    await ext.tabs.create({ url: "chrome://extensions/shortcuts" });
+  } catch {
+    $("shortcut-help").hidden = false;
+    $("shortcut-help").textContent = "Open your browser's extension shortcut settings to change these.";
+  }
+};
+
+const links = [...document.querySelectorAll("nav a")];
+const observer = new IntersectionObserver(entries => {
+  const visible = entries.find(entry => entry.isIntersecting);
+  if (!visible) return;
+  for (const link of links) link.setAttribute("aria-current", String(link.hash === `#${visible.target.id}`));
+}, { rootMargin: "-10% 0px -70% 0px" });
+for (const section of document.querySelectorAll("main section")) observer.observe(section);
+
+loadSettings().catch(console.error);
+loadShortcuts().catch(console.error);
