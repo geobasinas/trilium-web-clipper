@@ -251,9 +251,11 @@ async function run() {
     assert.deepEqual(tiles.map(({ label }) => label), ["Article", "Selection", "Bookmark", "Screenshot", "Highlights"]);
     assert.deepEqual(tiles.map(({ pressed }) => pressed), ["true", "false", "false", "false", "false"]);
     assert.ok(tiles.every(tile => tile.y === tiles[0].y && Math.abs(tile.width - tiles[0].width) < 1));
+    const clips = async () => (await json(`/notes?search=${encodeURIComponent("#clipType")}`)).results.length;
+    const clipsBefore = await clips();
     await page.locator("[data-kind=bookmark]").click();
     await page.waitForTimeout(300);
-    assert.equal((await json(`/notes?search=${encodeURIComponent("#clipType")}`)).results.length, 0);
+    assert.equal(await clips(), clipsBefore);
     console.log("Popup → five clip tiles; choosing a type does not save");
     await source.evaluate(() => {
       history.pushState({}, "", "/garden");

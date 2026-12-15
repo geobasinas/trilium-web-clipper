@@ -10,7 +10,7 @@ function triliumHighlight(action = "toggle", value = null, settings = {}) {
 
   function persist() {
     if (!settings.restore) return;
-    const stored = state.items.map(({ raw, color, note, saved }) => ({ raw, color, note, saved })).slice(-100);
+    const stored = state.items.map(({ raw, color, note, saved }) => ({ raw, color, note, saved })).slice(-500);
     (stored.length ? ext.storage.local.set({ [key]: stored }) : ext.storage.local.remove(key)).catch(() => {});
   }
 

@@ -40,7 +40,7 @@ h1, h2, h3, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 a { color: inherit; }
 fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
-.stack { display: grid; gap: var(--space-3); }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .grow { flex: 1; min-width: 0; }
 .muted { color: var(--gray-11); }
@@ -110,7 +110,7 @@ button.chip:hover { background: var(--gray-4); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: var(--control-height); padding: 4px 6px; border: 1px solid var(--gray-6); border-radius: var(--radius); background: var(--gray-1); cursor: text; }
 .tags:focus-within { outline: 2px solid var(--gray-12); outline-offset: 2px; }
 .tags input:not([type="checkbox"]) { flex: 1; min-width: 80px; height: 24px; padding: 0 4px; border: 0; background: transparent; outline: 0; }
-.list { display: grid; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); }
 .item { display: flex; align-items: center; gap: var(--space-2); width: 100%; height: auto; min-height: 40px; padding: 6px var(--space-2); border: 0; border-radius: var(--radius); background: transparent; text-align: left; font-weight: 400; justify-content: flex-start; white-space: normal; }
 .item:hover, .item[aria-selected="true"] { background: var(--gray-3); }
 .item > .icon { color: var(--gray-11); }
@@ -233,7 +233,7 @@ a.button:hover { opacity: .85; }
 .tree .row-wrap { display: flex; align-items: center; border-radius: var(--radius); }
 .tree .row-wrap:hover, .tree .row-wrap[aria-selected="true"] { background: var(--gray-3); }
 .tree .row-wrap .item:hover { background: transparent; }
-.detail { display: grid; gap: var(--space-3); padding: var(--space-2); }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2); }
 .detail h2 { font-size: 16px; overflow-wrap: anywhere; }
 .detail .actions { display: grid; gap: 2px; }
 .detail .actions button { justify-content: flex-start; border: 0; background: transparent; font-weight: 500; }

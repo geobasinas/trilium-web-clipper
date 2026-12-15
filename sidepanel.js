@@ -25,7 +25,8 @@ async function clip(kind, extra = {}) {
 }
 
 function fail(error) {
-  view.prepend(message(/Cannot access|activeTab|permission/i.test(error.message) ?
+  view.querySelector(":scope > .notice[data-state=error]")?.remove();
+  view.prepend(message(/Cannot access|activeTab/i.test(error.message) ?
     "The browser needs you to open the clipper popup once on this tab before the side panel can clip it." : error.message, "error"));
 }
 
