@@ -228,6 +228,15 @@ async function moveNote(noteId, parentNoteId) {
   const note = await getNote(connection, noteId, true);
   if (noteId === parentNoteId) throw new Error("A note cannot be moved into itself.");
   if (note.parentNoteIds.includes(parentNoteId)) return;
+  if (note.parentBranchIds?.length > 1) throw new Error("This note is cloned in several places. Move it in Trilium.");
+  const seen = new Set();
+  for (let queue = [parentNoteId]; queue.length;) {
+    const id = queue.pop();
+    if (id === noteId) throw new Error("A note cannot be moved into one of its own sub-notes.");
+    if (seen.has(id) || id === "root") continue;
+    seen.add(id);
+    queue.push(...(await getNote(connection, id)).parentNoteIds ?? []);
+  }
   const old = note.parentBranchIds?.[0];
   await request(connection, "/branches", { method: "POST", json: { noteId, parentNoteId } });
   if (old) await request(connection, `/branches/${encodeURIComponent(old)}`, { method: "DELETE", response: "none" });
