@@ -235,7 +235,7 @@ async function moveNote(noteId, parentNoteId) {
     if (id === noteId) throw new Error("A note cannot be moved into one of its own sub-notes.");
     if (seen.has(id) || id === "root") continue;
     seen.add(id);
-    queue.push(...(await getNote(connection, id)).parentNoteIds ?? []);
+    queue.push(...(await getNote(connection, id, true)).parentNoteIds ?? []);
   }
   const old = note.parentBranchIds?.[0];
   await request(connection, "/branches", { method: "POST", json: { noteId, parentNoteId } });
