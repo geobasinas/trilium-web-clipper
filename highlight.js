@@ -11,7 +11,10 @@ function triliumHighlight(action = "toggle", value = null, settings = {}) {
   function persist() {
     if (!settings.restore) return;
     const stored = state.items.map(({ raw, color, note, saved }) => ({ raw, color, note, saved })).slice(-500);
-    (stored.length ? ext.storage.local.set({ [key]: stored }) : ext.storage.local.remove(key)).catch(() => {});
+    (stored.length ? ext.storage.local.set({ [key]: stored }) : ext.storage.local.remove(key)).catch(() => triliumToast({
+      id: "highlight-storage", state: "error", title: "Highlights could not be remembered",
+      text: "Browser storage is full. Save them to Trilium before leaving this page."
+    }));
   }
 
   function wrap(range, id, color) {
