@@ -477,7 +477,8 @@ function fragmentLink(source, text) {
 
 function highlightsHtml(items, source, links) {
   if (!Array.isArray(items) || !items.length) throw new Error("Highlight something on the page first.");
-  return items.slice(0, 100).map(item => {
+  if (items.length > 500) throw new Error("Save at most 500 highlights at a time.");
+  return items.map(item => {
     const text = String(item.text ?? "").trim().slice(0, 5000);
     if (!text) return "";
     let block = `<blockquote><p><span style="background-color:${highlightColors[item.color] ?? highlightColors.yellow}">${html(text)}</span></p></blockquote>`;
